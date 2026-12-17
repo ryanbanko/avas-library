@@ -1,0 +1,1949 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ava’s Library</title>
+  <style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3e7cf;color:#41332b;font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{padding:0 20px 42px;text-align:center}
+h1,h2{font-family:Georgia,serif;font-weight:700;margin:0;letter-spacing:-.035em}
+h1{font-size:clamp(34px,4vw,40px);line-height:52px;margin:32px 0 6px}
+p{margin:0 0 15px;color:#41332b;font-size:14px}
+p strong{font-weight:600}
+.dot{display:inline-block;vertical-align:middle;margin:0 8px 2px;width:5px;height:5px;background:currentColor;border-radius:50%}
+canvas{display:block}
+#room{width:min(100%,810px);height:auto;aspect-ratio:3/1;margin:auto;border-radius:12px;box-shadow:0 2px 4px #43240817}
+a{color:#4b6047;font-size:14px;text-underline-offset:3px}
+</style>
+  <style>
+.scene{width:min(100%,810px);position:relative;margin:auto}
+#message{
+  --left:36.5%; --bottom:68%;
+  width:var(--width);position:absolute;left:var(--left);bottom:var(--bottom);transform:translateX(-50%);
+  z-index:1;pointer-events:none;opacity:0;font-size:0;color:transparent;
+}
+#message canvas{width:100%;height:auto;image-rendering:pixelated}
+#message[data-seat="1"]{--left:49.5%;--bottom:65%}
+#message[data-seat="2"]{--left:calc(73% - var(--width) / 2);--bottom:68%}
+#message.show{opacity:1;animation:speak var(--duration,5s) steps(3,end) both}
+@keyframes speak{
+  0%{opacity:1;transform:translate(-50%,6px)}
+  5%,95%{opacity:1;transform:translateX(-50%)}
+  100%{opacity:0;transform:translate(-50%,-4px)}
+}
+@media(prefers-reduced-motion:reduce){#message.show{animation:none}}
+</style>
+  <style>
+:root {
+  --ink: #41332b;
+  --muted: #75604d;
+  --green: #526d4d;
+  --cream: #fcf5e6;
+  --clay: #a1432c;
+  --rule: #d6c4a7;
+}
+[hidden] { display: none !important }
+button, input, textarea { font: inherit; color: inherit; background: none; border: 0; padding: 0 }
+button, summary, .check { cursor: pointer }
+button { display: inline-flex; align-items: center; justify-content: center; border-radius: 7px }
+button svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; pointer-events: none }
+:focus-visible { outline: 2px solid var(--green); outline-offset: 2px }
+#tasks { max-width: 660px; margin: 28px auto 48px; text-align: left; font: 18px/1.45 Georgia, serif }
+#entry, li { display: flex; align-items: center }
+#entry {
+  padding: 7px 8px 7px 17px;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  gap: 8px;
+  background: var(--cream);
+  box-shadow: 0 2px 3px #4b2c0a06;
+  margin-bottom: 7px;
+}
+#entry:focus-within { border-color: var(--green); box-shadow: 0 0 0 2px #526d4d17 }
+#new-task { outline: none; flex: 1; min-width: 0; height: 36px }
+#new-task::placeholder { color: #806e5e; opacity: 1 }
+.add { width: 36px; height: 36px; background: var(--green); color: #fffbed; border-radius: 8px }
+.add:hover, .picker button:last-child:hover { background: #40583c }
+.add svg { width: 24px; height: 24px; stroke-width: 2 }
+ul { padding: 0; margin: 0; list-style: none }
+li { min-height: 52px; position: relative; border-bottom: 1px solid #ddceb4; padding: 5px 0 }
+.grip { width: 26px; height: 36px; margin-right: 6px; color: #ad9a80; cursor: grab; flex: none }
+.grip svg { stroke-width: 2.8 }
+.grip:hover, .grip:focus-visible { color: var(--ink) }
+li.dragging { opacity: .45 }
+.before::before, .after::after {
+  content: ""; position: absolute; inset: -2px 0 auto; height: 3px;
+  background: var(--green); border-radius: 2px; pointer-events: none;
+}
+.after::after { top: auto; bottom: -2px }
+.check {
+  appearance: none;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1.5px solid var(--ink);
+  margin: 0 13px 0 0;
+}
+.check:hover { background: #52482b20 }
+.check:checked { border-color: var(--green); background: var(--green); position: relative }
+.check:checked::after {
+  content: ""; width: 4px; height: 8px; border: solid white; border-width: 0 2px 2px 0;
+  transform: rotate(45deg); position: absolute; left: 5px; top: 2px;
+}
+.name, .edit {
+  flex: 1; min-width: 0; padding: 6px 0; margin-right: 6px;
+  text-align: left; justify-content: flex-start; overflow-wrap: anywhere; white-space: pre-wrap;
+  cursor: text;
+}
+.edit { resize: none; border-radius: 4px; overflow: hidden; background: #f9f0df }
+.edit:focus { outline: 1px solid #9caa85; outline-offset: 3px }
+#completed .name { text-decoration: line-through; color: var(--muted) }
+#completed li { padding-left: 32px }
+.subject, .date, .delete { flex: none; min-height: 34px; min-width: 34px; padding: 0 6px; color: var(--muted) }
+.date time { font: 14px Georgia, serif; white-space: nowrap }
+.date:has(time:not(:empty)) svg { display: none }
+.date.overdue { color: var(--clay) }
+.subject:has(span:not(:empty)) svg { display: none }
+.subject span:not(:empty) {
+  padding: 2px 8px; border-radius: 6px; color: #475f42; background: #526d4d1a;
+  font: 14px/1.4 Georgia, serif; max-width: 150px;
+  overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+}
+.subject:hover, .date:hover, .delete:hover, .picker button:first-child:hover { background: #64472212 }
+.delete:hover { color: var(--clay) }
+li .subject svg, li .date svg, .delete svg { width: 17px; height: 17px }
+@media (hover: hover) {
+  li:not(:hover,:focus-within) :is(.delete, .date:has(time:empty), .subject:has(span:empty)) { opacity: 0 }
+}
+details { position: relative; margin-top: 14px }
+#sort {
+  position: absolute; right: 5px; top: 4px; cursor: pointer;
+  font: 14px Georgia, serif; color: var(--muted); background: transparent; border: none; padding: 4px;
+}
+#completed h2 { font: bold 15px Georgia, serif; color: var(--green); letter-spacing: 0; margin: 18px 0 1px 10px; overflow-wrap: anywhere }
+summary { list-style: none; color: #65513f; font-size: 16px; width: fit-content; display: flex; align-items: center; gap: 12px; margin: 0 0 2px; padding: 6px 10px }
+summary::-webkit-details-marker { display: none }
+summary::before { content: ""; width: 7px; height: 7px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg) }
+details[open] summary::before { transform: translateY(-2px) rotate(45deg) }
+summary:hover { color: var(--ink) }
+#toast, .picker { font: 15px Georgia, serif; border-radius: 10px; box-shadow: 0 4px 20px #43240824 }
+#toast {
+  position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); display: flex;
+  gap: 24px; align-items: center; padding: 10px 16px; color: var(--cream); background: var(--ink); white-space: nowrap;
+}
+#toast button { text-decoration: underline; text-underline-offset: 3px; padding: 5px; color: #ffda99 }
+#toast button:focus-visible { outline-color: currentColor }
+.picker { margin: 0; inset: auto; border: 1px solid var(--rule); padding: 14px; color: var(--ink); background: var(--cream) }
+.picker input { display: block; border: 1px solid var(--rule); margin: 9px 0 12px; border-radius: 5px; padding: 6px 9px; min-width: 180px; font: 16px system-ui, sans-serif }
+#subject-picker input { width: min(230px, 80vw); font-family: Georgia, serif }
+.picker div { display: flex; justify-content: space-between }
+.picker button { padding: 6px 12px }
+.picker button:last-child { background: var(--green); color: white }
+#warning { color: var(--clay); line-height: 1.4 }
+@media (max-width: 570px) {
+  main { padding: 0 12px 26px }
+  h1 { margin-top: 16px }
+  main > p { font-size: 13px; line-height: 1.6 }
+  #lineup { white-space: nowrap }
+  #tasks { margin-top: 18px; font-size: 16px }
+  .subject, .date, .delete { padding: 0 4px; min-width: 30px }
+  .subject span:not(:empty) { max-width: 21vw; font-size: 13px }
+  #entry { gap: 3px; padding-left: 10px }
+  .grip { margin-right: 0; width: 21px }
+  #completed li { padding-left: 21px }
+  .check { margin-right: 8px }
+}
+</style>
+</head>
+<body>
+  <main>
+    <h1>Ava’s Library</h1>
+    <p>Today’s study buddies<span class="dot" aria-hidden="true"></span><strong id="lineup">Brie, Robin, and Bunny</strong></p>
+    <div class="scene">
+      <canvas id="room" data-seats="0,8,10" width="2172" height="724" role="img" aria-label="Brie, Robin, and Bunny studying in the library"></canvas>
+      <div id="message" role="status"></div>
+    </div>
+
+    <section aria-label="My tasks" id="tasks">
+      <noscript>Please enable JavaScript to use the task list.</noscript>
+      <p id="warning" role="alert" hidden></p>
+      <form id="entry" autocomplete="off">
+        <input id="new-task" aria-label="New task" placeholder="Add a task…" maxlength="500" required>
+        <button type="button" class="subject" aria-label="Set subject" title="Set subject">
+          <svg aria-hidden="true"><use href="#tag-icon"/></svg><span></span>
+        </button>
+        <button type="button" class="date" aria-label="Set due date" title="Set due date">
+          <svg aria-hidden="true"><use href="#calendar-icon"/></svg><time></time>
+        </button>
+        <button type="submit" class="add" aria-label="Add task" title="Add task">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>
+        </button>
+      </form>
+      <ul id="active" aria-label="Open tasks"></ul>
+      <details hidden>
+        <summary>Completed</summary>
+        <select id="sort" aria-label="Sort completed tasks">
+          <option value="recent">Newest first</option>
+          <option value="subject">By subject</option>
+          <option value="list">List order</option>
+        </select>
+        <div id="completed"></div>
+      </details>
+    </section>
+  </main>
+  <div id="toast" hidden>
+    <span role="status">Task deleted</span><button type="button">Undo</button>
+  </div>
+  <form id="subject-picker" class="picker" autocomplete="off" popover>
+    <label>Subject <input type="text" maxlength="40" placeholder="Class, Personal…" list="subjects"></label>
+    <datalist id="subjects"></datalist>
+    <div><button type="button" id="clear-subject">Clear</button><button type="submit">Save</button></div>
+  </form>
+  <div id="date-picker" class="picker" popover>
+    <label>Due date <input type="date" min="0001-01-01" max="9999-12-31"></label>
+    <div><button type="button" id="clear-date">Clear</button><button type="button" id="save-date">Save</button></div>
+  </div>
+  <svg width="0" height="0" aria-hidden="true" style="position:absolute">
+    <symbol id="tag-icon" viewBox="0 0 24 24">
+      <path d="M3 5a2 2 0 0 1 2-2h7l9 9a1.5 1.5 0 0 1 0 2l-7 7a1.5 1.5 0 0 1-2 0l-9-9Z"/>
+      <circle cx="8" cy="8" r="1.4"/>
+    </symbol>
+    <symbol id="calendar-icon" viewBox="0 0 24 24">
+      <rect x="3" y="5" width="18" height="16" rx="3"/>
+      <path d="M7.5 3v4m9-4v4M3 10h18"/>
+    </symbol>
+  </svg>
+  <template id="row">
+    <li>
+      <button type="button" class="grip" draggable="true" title="Drag or use the up and down arrow keys to reorder" aria-keyshortcuts="ArrowUp ArrowDown">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4h.1M7 10h.1M7 16h.1M13 4h.1M13 10h.1M13 16h.1"/></svg>
+      </button>
+      <input class="check" type="checkbox">
+      <button type="button" class="name" title="Click to edit"></button>
+      <button type="button" class="subject"><svg aria-hidden="true"><use href="#tag-icon"/></svg><span></span></button>
+      <button type="button" class="date"><svg aria-hidden="true"><use href="#calendar-icon"/></svg><time></time></button>
+      <button type="button" class="delete" title="Delete task">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 6h17M9 6V3h6v3M6 6l1 14a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-14M10 10v7m4-7v7"/></svg>
+      </button>
+    </li>
+  </template>
+<script>
+const libraryCalendar = (() => {
+const nyc = new Intl.DateTimeFormat('en-US', {
+timeZone: 'America/New_York', year: 'numeric', month: 'numeric', day: 'numeric'
+});
+const ms = 86400000;
+function today(now = new Date()) {
+const [m, d, y] = nyc.format(now).split('/').map(Number);
+return Date.UTC(y, m - 1, d) / ms;
+}
+return {today,date:day=>new Date(day*ms)};
+})();
+</script>
+<script>
+const calendarGlyphs = {
+A:[14,17,17,31,17,17,17],
+D:[30,17,17,17,17,17,30],
+F:[31,16,16,30,16,16,16],
+J:[7,2,2,2,2,18,12],
+M:[17,27,21,21,17,17,17],
+N:[17,25,25,21,19,19,17],
+O:[14,17,17,17,17,17,14],
+S:[15,16,16,14,1,1,30],
+a:[0,0,14,1,15,17,15],
+b:[16,16,30,17,17,17,30],
+c:[0,0,15,16,16,16,15],
+e:[0,0,14,17,31,16,15],
+g:[0,0,15,17,17,15,1,14],
+l:[12,4,4,4,4,4,14],
+n:[0,0,30,17,17,17,17],
+o:[0,0,14,17,17,17,14],
+p:[0,0,30,17,17,30,16,16],
+r:[0,0,22,25,16,16,16],
+t:[0,8,30,8,8,8,6],
+u:[0,0,17,17,17,17,15],
+v:[0,0,17,17,17,10,4],
+y:[0,0,17,17,17,15,1,14],
+0:[14,17,17,17,17,17,14],
+1:[4,12,20,4,4,4,31],
+2:[14,17,1,2,4,8,31],
+3:[30,1,1,14,1,1,30],
+4:[2,6,10,18,31,2,2],
+5:[31,16,16,30,1,1,30],
+6:[14,16,16,30,17,17,14],
+7:[31,1,2,4,8,8,8],
+8:[14,17,17,14,17,17,14],
+9:[14,17,17,15,1,1,14],
+};
+function calendar(ctx, date) {
+const label=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][date.getUTCMonth()];
+ctx.save();
+ctx.fillStyle='#542414';
+function line(text, top, step, weight) {
+const advance=step*6+weight;
+const left=Math.round(1655-(advance*text.length-step)/2);
+[...text].forEach((char,i)=>{
+calendarGlyphs[char].forEach((row,y)=>{
+for (let x=0;x<5;x++) {
+if(row & (16>>x)) ctx.fillRect(left+i*advance+x*step,top+y*step,step+weight,step+2);
+}
+});
+});
+}
+line(label,132,4,3);
+line(String(date.getUTCDate()),172,5,4);
+ctx.restore();
+}
+const praise = [
+'Nice work!', 'Look at you go!', 'Proud of you!', 'Well done!', 'You did it!',
+'Great job!', 'Nicely done!', 'Way to go!', 'Hooray!', 'Another one!'
+];
+const newTaskMessage = { text: 'New task!', duration: 1500 };
+function showSpeech(message, seat, line, duration) {
+const bubble = speechBubble(line, seat);
+message.dataset.seat = seat;
+message.style.setProperty('--duration', duration + 'ms');
+message.style.setProperty('--width', (bubble.width / 810 * 100) + '%');
+message.replaceChildren(line, bubble);
+void message.offsetWidth;
+message.classList.add('show');
+}
+const speechGlyphs={
+...calendarGlyphs,
+G:[14,17,16,23,17,17,14], H:[17,17,17,31,17,17,17],
+L:[16,16,16,16,16,16,31], P:[30,17,17,30,16,16,16],
+W:[17,17,17,21,21,21,10], Y:[17,17,10,4,4,4,4],
+d:[1,1,15,17,17,17,15], f:[6,8,30,8,8,8,8], h:[16,16,30,17,17,17,17],
+i:[4,0,12,4,4,4,14], j:[2,0,6,2,2,2,18,12], k:[16,16,18,20,24,20,18],
+m:[0,0,26,21,21,21,21], s:[0,0,15,16,14,1,30],
+w:[0,0,17,17,21,21,10], '’':[4,4,8], '!':[4,4,4,4,4,0,4],
+' ':[]
+};
+function speechBubble(line,seat){
+const chars=[...line];
+const advance=ch=>({' ':4,'!':2,'’':3,i:4,l:4,t:5}[ch]??6);
+const width=chars.reduce((n,ch)=>n+advance(ch),13)+Math.ceil(chars.length/2);
+const canvas=document.createElement('canvas');
+canvas.width=width*2;
+canvas.height=48;
+canvas.setAttribute('aria-hidden','true');
+const c=canvas.getContext('2d');
+c.scale(2,2);
+const tip=seat===2?width-10:Math.floor(width/2);
+function panel(color,inset,dy){
+c.fillStyle=color;
+for(let y=inset;y<18-inset;y++){
+const margin=([4,2,1,1][Math.min(y,17-y)-inset]??0)+inset;
+c.fillRect(margin,y+dy,width-2*margin,1);
+}
+for(let j=0;j<5-inset;j++){
+const left=tip-5+j+inset+(seat===2?j:0);
+c.fillRect(left,17+j+dy,10-2*j-2*inset,1);
+}
+}
+panel('#351c1560',0,2);
+panel('#522c1b',0,0);
+panel('#fff6df',1,0);
+let x=7;
+c.fillStyle='#452617';
+for(const char of chars){
+const offset=Math.floor((advance(char)-6)/2);
+speechGlyphs[char].forEach((row,y)=>{
+for(let i=0;i<5;i++)if(row&(16>>i))c.fillRect(x+offset+i,y+5,1.5,1);
+});
+x+=advance(char)+.5;
+}
+return canvas;
+}
+</script>
+<script>
+const buddies={0:['Brie',32,18,291,286,87],8:['Robin',957,355,319,261,93],10:['Bunny',46,620,249,338,71]};
+const room = document.querySelector('#room');
+const caption = document.querySelector('#lineup');
+const stage = new Image();
+const atlas = new Image();
+stage.src = new URL('room-dusk.png', document.baseURI);
+atlas.src = new URL('study-atlas.png', document.baseURI);
+let day = libraryCalendar.today();
+let lastDay = day;
+const seats=room.dataset.seats.split(',').map(Number);
+const dateLabel = new Intl.DateTimeFormat('en-US', {timeZone:'UTC', month:'short', day:'numeric'});
+const mouths={0:[167,177,13,11],8:[1117,450,16,11],10:[167,782,15,8]};
+function studyPose(index) {
+const [,sx,sy,sw,sh]=buddies[index];
+const sprite=document.createElement('canvas');
+sprite.width=sw;
+sprite.height=sh;
+const art=sprite.getContext('2d');
+art.drawImage(atlas,sx,sy,sw,sh,0,0,sw,sh);
+if (!mouths[index]) return sprite;
+const [x,y,cols,rows]=mouths[index];
+const width=cols*3, height=rows*3;
+const detail=document.createElement('canvas');
+detail.width=cols;
+detail.height=rows;
+const pixels=detail.getContext('2d');
+pixels.imageSmoothingEnabled=false;
+pixels.drawImage(atlas,x,y,width,height,0,0,cols,rows);
+art.imageSmoothingEnabled=false;
+art.drawImage(detail,x-sx,y-sy,width,height);
+return sprite;
+}
+let brieParts;
+function prepareBrie(sprite){
+const part=()=>{
+const canvas=document.createElement('canvas');
+canvas.width=sprite.width;
+canvas.height=sprite.height;
+const c=canvas.getContext('2d');
+c.translate(-32,-18);
+return c;
+};
+const cells=document.createElement('canvas');
+cells.width=71;
+cells.height=23;
+const small=cells.getContext('2d');
+small.imageSmoothingEnabled=false;
+small.drawImage(sprite,2,160,284,92,0,0,71,23);
+const arms=sprite.getContext('2d');
+arms.save();
+arms.translate(-32,-18);
+arms.clip(new Path2D('M34 198H79L134 237L124 262H34Z M218 232L248 211L278 204L290 186H318V264H218Z'));
+arms.clearRect(34,178,284,92);
+arms.imageSmoothingEnabled=false;
+arms.drawImage(cells,34,178,284,92);
+arms.restore();
+const desk=part();
+desk.drawImage(sprite,32,18);
+desk.save();
+desk.clip(new Path2D('M32 200H55L68 208L83 203L74 194L78 179L87 172H99L148 221L164 272H141L127 254L117 261H98L89 264H32Z'));
+desk.clearRect(32,170,134,105);
+const paint=(color,path)=>{
+desk.fillStyle=color;
+desk.fill(new Path2D(path));
+};
+paint('#411b0e','M52 183H165V265H68L52 224Z');
+paint('#ffcf5a','M60 172H165V255H76L60 219Z');
+paint('#ffead2','M59 170H114L60 213Z');
+paint('#3d1b10','M76 268L96 239Q134 232 166 242V275H76Z');
+paint('#ffe9cc','M86 268L100 244Q132 237 166 247V275H86Z');
+paint('#f5c69f','M108 260Q130 254 165 261V264Q130 258 108 264Z M108 251Q130 245 165 252V255Q130 249 108 255Z');
+desk.restore();
+const palette={X:'#41180e',r:'#de3b23',o:'#ff7850',s:'#b52714',g:'#ffc85a',w:'#ffe6c1',b:'#c58247'};
+const pencilRows=[
+'..XXXX','.XroorX','XrrooggX','XrrggwwXX','XsggwwgXoX',
+'.XggggXroX','..XggXrrooX','...XXsrrrooX','....XsrrrooX',
+'.....XsrrrooX','......XsrrrooX','......XXsrrrooX',
+'.......XXsrrrooX','........XXsrrrooX','.........XXsrrrooX',
+'..........XXsrrrXX','...........XXsrXXwX','............XXXwwwX',
+'.............XbwwwwX','..............XbbwwX','...............XbbXX',
+'................XXbXX','..................XXX','....................X'
+];
+const arm=part();
+pencilRows.forEach((row,y)=>[...row].forEach((color,x)=>{
+if(color==='.')return;
+arm.fillStyle=palette[color];
+arm.fillRect(78+x*4,174+y*4,4,4);
+}));
+arm.clip(new Path2D('M32 201H55L69 210L84 204L98 219Q121 220 129 238L128 249L122 256L110 261L97 259L88 264H32Z'));
+arm.drawImage(sprite,32,18);
+const pencil=arm.canvas;
+const dancing=part();
+dancing.drawImage(desk.canvas,32,18);
+desk.drawImage(sprite,167-32,150-18,39,27,167,177,39,33);
+paint('#38170e','M173 183h6v6h3v3h9v-3h3v-6h6v9h-3v3h-3v3h-15v-3h-3v-3h-3Z');
+brieParts={base:desk.canvas,dancing:dancing.canvas,pencil};
+const whole=part();
+whole.drawImage(desk.canvas,32,18);
+whole.drawImage(pencil,32,18);
+return whole.canvas;
+}
+const poses=[];
+const covers=['M62 298H165L170 303H187L193 298H294'];
+function flattenPage(sprite,index) {
+const [,sx,sy]=buddies[index];
+const spine=1125,chest='#ffd1a5';
+const ctx=sprite.getContext('2d');
+ctx.save();
+ctx.translate(spine-sx,-sy);
+ctx.clip(new Path2D('M-35 508H2V568L-4 581L-21 568L-61 552V544L-50 539L-38 532L-35 526Z'));
+const rect=(color,x,y,w,h)=>{
+ctx.fillStyle=color;
+ctx.fillRect(x,y,w,h);
+};
+rect(chest,-61,510,64,72);
+if(index===8){
+rect('#ff7138',-37,506,39,12);
+rect('#ff7138',-32,517,8,5);
+rect('#ff7138',-8,517,8,7);
+}
+ctx.scale(-1,1);
+ctx.drawImage(atlas,spine-2,538,63,44,-2,538,63,44);
+ctx.restore();
+}
+function seatedPose(index) {
+const sprite=studyPose(index);
+if(index>=5&&index<10)flattenPage(sprite,index);
+if(index>=covers.length) return sprite;
+const [,sx,sy]=buddies[index];
+const ctx=sprite.getContext('2d');
+ctx.save();
+ctx.translate(-sx,-sy);
+const edge=new Path2D(covers[index]);
+ctx.lineWidth=8;
+ctx.lineJoin='round';
+ctx.strokeStyle='#492112';
+ctx.stroke(edge);
+ctx.clip(new Path2D(covers[index]+'V340H'+sx+'Z'));
+ctx.clearRect(sx,sy,sprite.width,sprite.height);
+ctx.restore();
+return index===0?prepareBrie(sprite):sprite;
+}
+function paintBuddy(ctx, index, x, base, sprite=poses[index]) {
+const [,,,sw,sh,displayWidth]=buddies[index];
+const w=Math.round(displayWidth * stage.width / 810);
+const h=Math.round(w*sh/sw);
+ctx.drawImage(sprite,x-Math.floor(w/2),base-h,w,h);
+}
+function paintFeet(ctx, bird, swing=0) {
+const dark=bird===7||bird===9;
+for(const [i,x] of [1050,1091].entries()){
+const step=(i?-1:1)*swing;
+const foot=x+swing*3;
+const y=549-Math.abs(step)*2+step;
+ctx.fillStyle='#421f11';
+for(let j=0;j<4;j++)ctx.fillRect(x-6+swing*j,523+5*j,13,10);
+ctx.fillRect(foot-6,y-6,13,10);
+ctx.fillRect(foot-14,y,29,9);
+ctx.fillStyle=dark?'#867474':'#f1a132';
+for(let j=0;j<4;j++)ctx.fillRect(x-3+swing*j,525+5*j,7,8);
+ctx.fillRect(foot-3,y-4,7,8);
+ctx.fillRect(foot-11,y+1,23,6);
+for(const dx of [-11,-2,7]) ctx.fillRect(foot+dx,y+5,5,5);
+}
+}
+const skyline=document.createElement('canvas');
+const panes=[[742,966],[983,1155],[1169,1319],[1334,1527]];
+function paintWindow(ctx){
+const view=skyline.getContext('2d');
+skyline.width=197;
+skyline.height=78;
+view.imageSmoothingEnabled=false;
+view.drawImage(stage,741,47,788,312,0,0,197,78);
+ctx.save();
+ctx.beginPath();
+for(const [left,right] of panes) ctx.rect(left,48,right-left,309);
+ctx.clip();
+ctx.imageSmoothingEnabled=false;
+ctx.drawImage(skyline,741,47,788,312);
+ctx.restore();
+}
+function paintPlanter(ctx){
+ctx.save();
+ctx.translate(1750,0);
+ctx.scale(4,4);
+ctx.save();
+ctx.translate(-2,0);
+function rect(color,...box){
+ctx.fillStyle=color;
+ctx.fillRect(...box);
+}
+const dark='#37160f',brass='#db8f42';
+rect(dark,36,1,5,6);
+rect('#8b421e',37,2,3,4);
+rect('#f6b454',37,2,2,2);
+for(let i=0;i<12;i++){
+for(const side of [-1,1]){
+const x=38+side*i;
+rect(dark,x-1,5+i*2,3,3);
+rect(brass,x,5+i*2,1,2);
+}
+}
+rect(dark,25,26,27,5);
+rect('#b54c21',26,27,25,3);
+rect('#ffae54',26,27,25,1);
+for(let i=0;i<6;i++){
+const x=26+i, y=31+2*i, width=25-2*i;
+rect(dark,x,y,width,3);
+rect('#9a391e',x+1,y,width-2,2);
+rect('#d66529',x+3,y,width-5,2);
+rect('#ef8736',x+5,y,width-9,2);
+}
+rect('#78321b',31,41,15,1);
+rect('#ffbd68',30,36,17,1);
+for(const x of [33,38,43])rect('#ffd08a',x,35,1,3);
+ctx.restore();
+ctx.clip(new Path2D('M10 15H26V20H32V18H41V23H42V19H45V14H58V24H60V33H57V37H53V33H49V30H45V28H42V34H38V32H35V37H31V42H24V35H10Z'));
+ctx.drawImage(stage,1750,0,320,184,0,0,80,46);
+ctx.restore();
+}
+function paintRoom(ctx, date) {
+ctx.drawImage(stage,0,0);
+paintWindow(ctx);
+const wood=ctx.createLinearGradient(0,196,0,210);
+wood.addColorStop(0,'#582113');
+wood.addColorStop(.22,'#944329');
+wood.addColorStop(.6,'#752e1c');
+wood.addColorStop(1,'#35160f');
+ctx.fillStyle=wood;
+ctx.fillRect(738,196,795,14);
+calendar(ctx,date);
+paintPlanter(ctx);
+}
+const armrests=new Path2D('M1686 567L1689 512L1693 490Q1697 459 1748 462L1801 467V592H1686Z M1446 458Q1517 430 1519 483V582H1446Z');
+function paintArmrests(ctx){
+ctx.save();
+ctx.clip(armrests);
+ctx.drawImage(stage,0,0);
+ctx.restore();
+}
+const positions=[[792,489],[1072,492],[1610,524]];
+function paintCast(ctx) {
+paintFeet(ctx,seats[1]);
+seats.forEach((index,i)=>paintBuddy(ctx,index,...positions[i]));
+paintArmrests(ctx);
+}
+function render() {
+const ctx=room.getContext('2d');
+const date=libraryCalendar.date(day);
+paintRoom(ctx,date);
+paintCast(ctx);
+const [cheese,bird,animal]=seats.map(i=>buddies[i][0]);
+caption.textContent=cheese+', '+bird+', and '+animal;
+room.setAttribute('aria-label',caption.textContent+' studying in the library on '+dateLabel.format(date));
+}
+window.addEventListener('load',()=>{
+if (!stage.naturalWidth||!atlas.naturalWidth) {
+caption.textContent='The library artwork couldn’t load.';
+room.hidden=true;
+return;
+}
+room.width=stage.naturalWidth;
+room.height=stage.naturalHeight;
+seats.forEach(i=>poses[i]=seatedPose(i));
+render();
+function checkDay(){
+const now=libraryCalendar.today();
+if(now!==lastDay && day===lastDay){
+day=now; render();
+room.dispatchEvent(new Event('newday'));
+}
+lastDay=now;
+}
+setInterval(checkDay,30000);
+document.addEventListener('visibilitychange',checkDay);
+});
+</script>
+<script>
+const atmosphere=(()=>{
+const nightLights=['#ffc46f','#ffd185','#ffb962'];
+const modes={
+morning:{sky:['#80bde5','#ffe8bc'],wash:'#ffdb9e26',glass:'#846d68',lit:['#ffce82','#ffe5a2','#f7b779'],count:6,distant:15},
+day:{sky:['#65afe1','#e9f6f3'],wash:'#97cef039',glass:'#566583',lit:['#ffd28b','#ffe4ad','#fad699'],count:3,distant:6},
+sunset:{glass:'#795973',reflection:'#ffb69b',lit:['#ffb74d','#ffda69','#ff9e47'],count:12,distant:29},
+night:{sky:['#1c2455','#78558b'],wash:'#151b50a3',glass:'#494061',reflection:'#b4a1cf',lit:nightLights,count:14,distant:42},
+late:{sky:['#101a42','#564677'],wash:'#111747b0',glass:'#403858',reflection:'#9c96c4',lit:nightLights,count:7,distant:21}
+};
+function nycLight(now){
+const radians=Math.PI/180;
+const n=(now-Date.UTC(now.getUTCFullYear(),0,0))/86400000;
+const b=2*Math.PI*(n-81)/365;
+const declination=23.44*radians*Math.sin(b);
+const correction=9.87*Math.sin(2*b)-7.53*Math.cos(b)-1.5*Math.sin(b);
+const minute=now.getUTCHours()*60+now.getUTCMinutes();
+const solar=(minute-74*4+correction+1440)%1440;
+const hourAngle=(solar-720)*radians/4;
+const lat=40.78*radians;
+const altitude=Math.asin(Math.sin(lat)*Math.sin(declination)+
+Math.cos(lat)*Math.cos(declination)*Math.cos(hourAngle))/radians;
+if(altitude<-5)return solar<270||solar>1390?'late':'night';
+if(altitude<11)return solar<720?'morning':'sunset';
+return 'day';
+}
+const sky=new Path2D('M0 24H2V22H7V24H10V21H12V18H7V14H9V10H15V12H18V16H20V13H22V9H27V7H30V9H35V6H37V4H40V12H46V9H49V14H51V17H57V1H61V4H66V9H71V5H75V7H78V10H83V0H149V3H154V7H157V13H160V10H166V5H170V1H174V8H177V11H181V6H185V10H191V15H194V18H197V37H193V35H185V37H180V42H175V45H172V38H168V35H164V33H163V38H159V47H155V43H150V45H143V38H139V35H137V31H132V34H130V38H125V45H119V42H115V44H112V45H104V48H101V44H99V43H97V46H93V37H87V34H80V37H75V43H71V41H66V43H61V42H55V40H52V42H49V34H44V28H42V23H40V19H38V16H37V19H35V16H34V19H33V16H32V20H31V23H29V28H25V35H21V32H15V35H11V33H6V35H0Z');
+const city=document.createElement('canvas');
+city.width=197;
+city.height=78;
+const c=city.getContext('2d');
+c.imageSmoothingEnabled=false;
+function box(ctx,color,...coords){
+ctx.fillStyle=color;
+ctx.fillRect(...coords);
+}
+const flats=[
+[14,57,4,8],[71,61,4,6],[165,61,3,6],[128,66,4,7],
+[49,61,4,6],[191,55,4,6],[22,57,5,8],[64,61,4,6],
+[136,66,5,7],[184,55,4,6],[43,61,3,2],[71,72,4,3],
+[64,72,3,3],[191,66,4,3],[158,72,4,3],[23,70,2,1],
+[158,61,4,6],[3,57,4,8],[14,71,4,5]
+];
+const towers=[[26,29,14,9],[76,39,15,10],[126,39,13,10],[160,39,10,12],[182,38,12,5]];
+let mode,settings,lights,choice='auto';
+function renderCity(){
+const {wash,glass,reflection,lit,distant}=settings;
+c.drawImage(skyline,0,0);
+if(wash)box(c,wash,0,0,197,78);
+if(settings.sky){
+c.save();
+c.globalCompositeOperation='color';
+box(c,'#6b7782',0,0,197,22);
+c.clip(sky);
+const grad=c.createLinearGradient(0,0,0,44);
+settings.sky.forEach((color,i)=>grad.addColorStop(i,color));
+c.fillStyle=grad;
+c.fillRect(0,0,197,78);
+c.globalCompositeOperation='source-over';
+c.globalAlpha=mode==='day' ? .46 : .58;
+c.fillRect(0,0,197,78);
+c.restore();
+}
+for(const [x,y,w,h] of towers){
+for(let dx=1;dx<w;dx+=3){
+for(let dy=1;dy<h;dy+=3){
+const seed=(x+dx)*73+(y+dy)*47+dx*dy*11;
+if(seed%100>=distant)continue;
+c.globalAlpha=mode==='day' ? .38 : .8;
+box(c,lit[seed%3],x+dx,y+dy,1,1);
+}
+}
+}
+c.globalAlpha=1;
+flats.forEach(([x,y,w,h],i)=>{
+const on=lights.has(i);
+const color=on?lit[(i*7+x)%3]:glass;
+box(c,color,x,y,w,h);
+c.globalAlpha=on ? .38 : .22;
+box(c,on?'#fff2b1':reflection??'#b6b6d6',x,y,w,Math.min(2,h));
+if(!on&&reflection&&h>3){
+c.globalAlpha=.11;
+box(c,reflection,x+(i%2?0:w-1),y+2,1,h-2);
+c.globalAlpha=.22;
+}
+if(w>=3)box(c,'#49223a',x+Math.floor(w/2),y,1,h);
+if(h>3){
+box(c,'#37152b',x,y,w,1);
+box(c,'#37152b',x,y+Math.floor(h/2),w,1);
+}
+c.globalAlpha=1;
+});
+}
+function setLight(value,now=new Date()){
+choice=value;
+const next=choice==='auto'?nycLight(now):choice;
+if(next===mode)return;
+mode=next;
+settings=modes[mode];
+lights=new Set(flats.slice(0,settings.count).map((_,i)=>i));
+renderCity();
+}
+let previous=-1;
+function changeLight(){
+const visible=flats.map((_,i)=>i).filter(i=>flats[i][0]>=49&&flats[i][3]>=5);
+const delta=lights.size-settings.count;
+const eligible=visible.filter(i=>delta===0||lights.has(i)===(delta>0));
+const others=eligible.filter(i=>i!==previous);
+const pool=others.length?others:eligible;
+if(!pool.length)return;
+const flat=pool[Math.floor(Math.random()*pool.length)];
+if(lights.has(flat))lights.delete(flat);
+else lights.add(flat);
+previous=flat;
+renderCity();
+}
+const duration=14500;
+const planeColors={
+morning:['#fff4d8','#c3bccc','#d25445'],
+day:    ['#fffdf5','#c1cbe0','#cc3d38'],
+sunset: ['#ffe1cb','#bf88a4','#bd424a'],
+night:  ['#c0c7e6','#8288b8','#ca5962'],
+late:   ['#a7b1d6','#7079aa','#ae4d61']
+};
+function plane(ctx,p){
+ctx.save();
+ctx.clip(sky);
+ctx.translate(Math.round(216*p)-10,Math.round(24-11*p));
+const dark=mode==='late'||mode==='night';
+const [white,shade,red]=planeColors[mode];
+box(ctx,shade,-5,1,11,1);
+box(ctx,white,-6,0,13,1);
+box(ctx,white,-4,-1,10,1);
+box(ctx,'#505e7f',4,-1,2,1);
+box(ctx,red,-6,-3,1,3);
+box(ctx,red,-5,-2,1,2);
+box(ctx,shade,-3,-5,1,1);
+box(ctx,white,-3,-4,2,1);
+box(ctx,white,-2,-3,2,1);
+box(ctx,white,-1,-2,3,1);
+box(ctx,white,-1,1,3,1);
+box(ctx,white,-2,2,2,1);
+box(ctx,white,-3,3,2,1);
+box(ctx,shade,-3,4,1,1);
+if(dark){
+box(ctx,'#ff8e71',-6,-3,1,1);
+box(ctx,'#fff2be',5,-1,1,1);
+if((p*duration)%1400<190){
+box(ctx,'#ff3029',-3,-5,1,1);
+box(ctx,'#ff3029',-3,4,1,1);
+box(ctx,'#ff433b99',-3,-6,1,1);
+box(ctx,'#ff433b99',-3,5,1,1);
+}
+}
+ctx.restore();
+}
+function steam(ctx,elapsed){
+const curve=[0,0,1,1,1,0,-1,-1,-1,0];
+for(const [x,delay,sign] of [[1830,0,1],[1844,1200,-1]]){
+const t=(elapsed-delay)/4400;
+if(t<=0||t>=1)continue;
+const top=Math.floor(t*16);
+const bottom=Math.max(0,Math.floor((t-.43)*24));
+for(let y=bottom;y<=top;y++){
+ctx.globalAlpha=.82*Math.sin(t*Math.PI)*Math.min(1,(top-y+1)/2,(y-bottom+1)/2);
+const offset=curve[(y+Math.floor(t*5))%curve.length];
+box(ctx,'#fff1d4',x+sign*offset*4,428-y*4,6,5);
+}
+}
+ctx.globalAlpha=1;
+}
+let nextWindow,flight,brewing,nextSteam,timer,redraw,automatic;
+const later=(min,max)=>performance.now()+min+Math.random()*(max-min);
+const windowTime=()=>later(55000,65000);
+function draw(ctx){
+if(!mode)return;
+const now=performance.now();
+ctx.save();
+ctx.beginPath();
+for(const [left,right] of panes){
+ctx.rect(left,48,right-left,148);
+ctx.rect(left,210,right-left,147);
+}
+ctx.clip();
+ctx.imageSmoothingEnabled=false;
+ctx.translate(741,47);
+ctx.scale(4,4);
+ctx.drawImage(city,0,0);
+if(flight!=null&&now-flight<duration)plane(ctx,(now-flight)/duration);
+ctx.restore();
+if(brewing!=null)steam(ctx,now-brewing);
+}
+function tick(){
+clearTimeout(timer);
+if(document.hidden)return;
+const now=performance.now();
+if(automatic&&now>=nextWindow){
+if(Math.random()<.8)changeLight();
+else flight=now;
+nextWindow=windowTime();
+}
+if(automatic&&now>=nextSteam){
+brewing=now;
+nextSteam=later(6500,9000);
+}
+if(now-flight>=duration)flight=undefined;
+if(now-brewing>=5600)brewing=undefined;
+redraw();
+const next=Math.min(nextWindow,nextSteam);
+const delay=flight!=null?64:brewing!=null?165:automatic?Math.max(1,next-now):0;
+if(delay)timer=setTimeout(tick,delay);
+}
+function run(enabled){
+automatic=enabled;
+nextWindow=windowTime();
+nextSteam=performance.now();
+brewing=flight=undefined;
+tick();
+}
+function start(refresh,enabled){
+redraw=refresh;
+setLight('auto');
+run(enabled);
+document.addEventListener('visibilitychange',()=>{
+if(!document.hidden&&choice==='auto')setLight('auto');
+tick();
+});
+setInterval(()=>{
+if(choice==='auto'&&!document.hidden){
+setLight('auto');
+redraw();
+}
+},60000);
+}
+return {draw,start,run,setLight};
+})();
+</script>
+<script>
+const studyMotion=(()=>{
+const ctx=room.getContext('2d');
+const backdrop=document.createElement('canvas');
+const lengths={write:3450,swing:2700,page:2150,read:820,bounce:540,dance:5000};
+const danceBeats=lengths.dance/500;
+const tau=Math.PI*2;
+let frame;
+const active=[null,null,null];
+function surface(width,height){
+const canvas=document.createElement('canvas');
+canvas.width=width;
+canvas.height=height;
+return canvas.getContext('2d');
+}
+function fill(c,color,shape){
+c.fillStyle=color;
+c.fill(new Path2D(shape));
+}
+function blink(c,seat){
+const eyes=[
+[[149,176,'#fbcc5e'],[225,175,'#fbcc5e']],
+[[1097,456,'#d76839'],[1178,451,'#d76839']],
+[[147,784,'#fad5af'],[224,774,'#fbd5af']]
+][seat];
+for(const [x,y,color] of eyes){
+c.save();
+c.translate(x,y);
+c.beginPath();
+c.ellipse(0,0,12,14,0,0,tau);
+c.fillStyle=color;
+if(seat===1){
+const feathers=c.createLinearGradient(0,-14,0,14);
+feathers.addColorStop(0,'#d2673b');
+feathers.addColorStop(.46,'#dc6536');
+feathers.addColorStop(.70,'#f96a35');
+feathers.addColorStop(1,'#fc703a');
+c.fillStyle=feathers;
+}
+c.fill();
+fill(c,'#38170e','M-11 -3h5v4H6v-4h5v6H7v3H-7V3h-4Z');
+c.restore();
+}
+}
+function write(c,p){
+c.drawImage(brieParts.base,32,18);
+if(blinking[0])blink(c,0);
+const progress=Math.min(1,Math.max(0,(p-.19)/.72));
+const reach=p<.19 ? (1-Math.cos(Math.PI*p/.19))/2 : 1-progress;
+const stroke=Math.sin(tau*progress*4)*Math.sin(Math.PI*progress);
+const lift=p<.19 ? Math.sin(Math.PI*p/.19) : 0;
+c.save();
+c.translate(58-5*reach+2*stroke,208);
+c.scale(1-.19*reach+.024*stroke,1);
+c.rotate(-.105*lift+.075*stroke);
+c.drawImage(brieParts.pencil,32-58,18-208);
+c.restore();
+}
+const leaf=surface(60,32);
+const edges=[22,21,19,16,13,10,6,3,1,-2,-5,-9,-13,-16,-19,-21,-22];
+function turn(c,p){
+const n=Math.floor(p*(edges.length+2))-1;
+if(n<0||n>=edges.length)return;
+const edge=edges[n],side=Math.sign(edge);
+const lift=Math.round(14*Math.sin(Math.PI*(n+1)/(edges.length+1)));
+leaf.clearRect(0,0,60,32);
+const steps=Math.max(Math.abs(edge),lift*2);
+const columns=[];
+for(let i=0;i<=steps;i++){
+const t=i/steps;
+const y=22-Math.round(3*(2*t-t*t)+lift*t+lift*.14*Math.sin(t*Math.PI));
+const x=30+Math.round(edge*t);
+columns.push([x,y]);
+leaf.fillStyle='#65351e';
+leaf.fillRect(x-1,y-1,3,11);
+}
+for(const [x,y] of columns){
+leaf.fillStyle=side===1?'#fff2d8':'#ffe1b9';
+leaf.fillRect(x,y,1,9);
+if(Math.abs(edge)>12&&Math.abs(x-30)>2&&Math.abs(x-30)<Math.abs(edge)-2){
+leaf.fillStyle=side===1?'#f2cea8':'#eeb989';
+for(const dy of [2,4,6])leaf.fillRect(x,y+dy,1,1);
+}
+}
+c.save();
+c.imageSmoothingEnabled=false;
+c.drawImage(leaf.canvas,1002,464,240,128);
+c.restore();
+}
+const working=surface(320,340);
+const posed=surface(400,410);
+function anchored(c,seat,dx,rise,face){
+const index=seats[seat];
+const [,sx,sy,w,h]=buddies[index];
+const [start,join]=[[201,238],[480,515]][seat];
+working.clearRect(0,0,w,h);
+working.drawImage(seat===0?brieParts.dancing:face,0,0);
+posed.clearRect(0,0,400,410);
+const boundary=join-sy;
+for(let row=0;row<boundary;row++){
+const t=Math.min(1,(boundary-row)/(join-start));
+const x=Math.round(dx*t*(1+.45*(boundary-row)/boundary));
+const top=row-Math.round(rise*t);
+const bottom=row+1-Math.round(rise*Math.min(1,(boundary-row-1)/(join-start)));
+posed.drawImage(working.canvas,0,row,w,1,40+x,50+top,w,bottom-top);
+}
+posed.drawImage(working.canvas,0,boundary,w,h-boundary,40,50+boundary,w,h-boundary);
+if(seat===0){
+fill(c,'#411b0e','M49 216V202H54V196H60V189H70V185H99V230H56Z');
+fill(c,'#ffda69','M56 220V205H61V199H67V195H76V190H99V229H56Z');
+}
+c.drawImage(posed.canvas,sx-40,sy-50);
+if(seat===0)c.drawImage(brieParts.pencil,sx,sy);
+}
+const glide=t=>(1-Math.cos(Math.PI*Math.max(0,Math.min(t,1))))/2;
+const faceBuffer=surface(320,340);
+const features=[1028,1062,1097,1140,1178,1211,1216];
+const faceLeft=[1028,1036,1062,1096,1136,1171,1216];
+const faceRight=[1028,1073,1112,1154,1188,1213,1216];
+function readingPose(seat,yaw,closed){
+const index=seats[seat];
+const [,sx,sy,w,h]=buddies[index];
+const bird=seat===1;
+const [left,right,top,bottom,center]=bird
+?[1028,1216,407,487,1140]:[86,264,746,812,185];
+working.clearRect(0,0,w,h);
+working.drawImage(poses[index],0,0);
+if(closed){
+working.save();
+working.translate(-sx,-sy);
+blink(working,seat);
+working.restore();
+}
+const c=faceBuffer;
+c.clearRect(0,0,320,340);
+const brow=top-sy;
+c.drawImage(working.canvas,0,brow,w,h-brow,0,brow,w,h-brow);
+for(let row=0;row<brow;row++){
+const offset=Math.round((brow-row)*yaw*.105);
+c.drawImage(working.canvas,0,row,w,1,offset,row,w,1);
+}
+c.save();
+c.translate(-sx,-sy);
+if(bird){
+c.clip(new Path2D('M1051 408H1193V422H1200V435H1210V451H1216V487H1028V441H1036V426H1051Z'));
+working.save();
+working.translate(-sx,-sy);
+fill(working,'#cb693c','M1190 400H1220V450H1203V430H1190Z M1027 400H1053V424H1043V450H1027Z');
+fill(working,'#fb703b','M1210 450H1220V488H1210Z');
+fill(working,'#eb6838','M1210 447H1220V451H1210Z');
+working.restore();
+}
+const target=bird?1125+29*yaw:center;
+const columns=bird&&faceLeft.map((x,i)=>x+(faceRight[i]-x)*(yaw+1)/2);
+let j=0;
+for(let x=left;x<right;x++){
+const u=(x-target)/(x<target?target-left:right-target);
+const depth=1-Math.abs(u)**2.6;
+let source=Math.round(x-yaw*depth*17);
+if(bird){
+while(x>=columns[j+1])j++;
+const t=(x-columns[j])/(columns[j+1]-columns[j]);
+source=Math.round(features[j]+t*(features[j+1]-features[j]));
+}
+const dip=Math.round(depth*(Math.abs(yaw)*(bird?6:5)+yaw*u*8));
+c.drawImage(working.canvas,source-sx,top-sy-dip,1,bottom-top,x,top,1,bottom-top);
+}
+c.restore();
+return c.canvas;
+}
+const wingMask=new Path2D('M1180 542V521L1188 510L1201 498L1214 486H1232L1270 516V571H1222L1203 560L1185 550Z');
+function wingLayers(){
+const wing=surface(90,90);
+wing.translate(-1180,-486);
+wing.clip(new Path2D('M1185 535V523L1191 513L1202 503L1218 492H1231L1269 517V569H1232L1218 564L1205 555L1192 550Z'));
+wing.drawImage(poses[8],957,355);
+const base=surface(319,261);
+base.translate(-957,-355);
+base.clip(wingMask);
+fill(base,'#401c0f','M1175 481H1225V496H1230V511H1233V527H1228V539H1222V547H1213V553H1175Z');
+fill(base,'#ffd2ad','M1178 484H1219V498H1223V513H1225V525H1220V536H1213V544H1178Z');
+fill(base,'#f86b34','M1178 483H1218V498H1215V505H1203V512H1193V517H1181Z');
+fill(base,'#38170c','M1179 541L1207 546L1223 553L1238 574H1179Z');
+fill(base,'#798b31','M1220 559L1225 562L1232 574H1226Z');
+fill(base,'#ffeacf','M1180 547L1205 551L1217 555L1229 574H1180Z');
+fill(base,'#f7cda7','M1180 552L1209 558L1215 563L1180 555Z M1180 560L1213 567L1218 572L1180 564Z');
+return {wing:wing.canvas,base:base.canvas};
+}
+let feathers;
+function flip(c,head,p){
+feathers??=wingLayers();
+const progress=Math.max(0,Math.min(1,(p-.08)/.85));
+const reach=glide(p/.49)-glide((p-.54)/.38);
+if(!reach){
+c.drawImage(head,957,355);
+turn(c,progress);
+return;
+}
+working.clearRect(0,0,working.canvas.width,working.canvas.height);
+working.drawImage(head,0,0);
+working.save();
+working.translate(-957,-355);
+working.clip(wingMask);
+working.clearRect(1180,486,90,90);
+working.drawImage(feathers.base,957,355);
+working.restore();
+c.drawImage(working.canvas,0,0,319,261,957,355,319,261);
+turn(c,progress);
+c.save();
+c.translate(1215-9*reach,499+12*reach);
+c.rotate(1.75*reach);
+c.scale(1-.22*reach,1+.23*reach);
+c.drawImage(feathers.wing,-35,-13);
+c.restore();
+}
+const paw=surface(50,48);
+const paper=surface(44,16);
+let bunnyBook;
+function separatePaw(){
+paw.translate(-236,-834);
+paw.clip(new Path2D('M238 862V850L245 841L255 836H270L284 847V870L271 881H250Z'));
+paw.drawImage(poses[10],46,620);
+const patch=surface(50,48);
+patch.translate(-236,-834);
+fill(patch,'#411b0d','M236 844L266 835L281 847V876H236Z');
+fill(patch,'#ab3024','M236 845L257 835V869L236 874Z');
+fill(patch,'#f68d39','M236 845L255 836V839L236 849Z');
+fill(patch,'#ffd8b4','M262 841H273V848H278V869H270V874H262Z');
+return patch.canvas;
+}
+function bunnyFlip(c,head,p){
+c.drawImage(head,46,620);
+const reach=glide(p/.36)-glide((p-.45)/.39);
+if(!reach)return;
+bunnyBook??=separatePaw();
+c.drawImage(bunnyBook,236,834);
+const phase=glide((p-.2)/.66);
+const lift=Math.sin(Math.PI*phase);
+const edge=16*Math.cos(Math.PI*phase);
+if(phase>0&&phase<1){
+paper.clearRect(0,0,44,16);
+const rim=new Map();
+for(let i=0;i<=32;i++){
+const t=i/32;
+const dx=Math.round(edge*t+lift*2*Math.sin(Math.PI*t));
+const y=12-Math.round((6+2*lift)*t+1.4*Math.sin(Math.PI*t));
+rim.set(dx,Math.min(y,rim.get(dx)??12));
+}
+for(const [dx,back] of rim){
+const front=14-Math.round(.41*Math.abs(dx));
+paper.fillStyle='#582713';
+paper.fillRect(22+dx,back,1,front-back);
+const outer=dx===Math.round(edge);
+if(!outer&&front>back+1){
+paper.fillStyle=phase<.5?'#fff2d7':'#ffdfb5';
+paper.fillRect(22+dx,back+1,1,front-back-1);
+if(front-back>=4){
+paper.fillStyle='#eab589';
+paper.fillRect(22+dx,front-2,1,1);
+}
+}
+}
+c.save();
+c.imageSmoothingEnabled=false;
+c.drawImage(paper.canvas,94,792,176,64);
+c.restore();
+}
+const x=261-Math.round(36*reach*glide((p-.12)/.34));
+const y=858-Math.round(31*reach+lift*5*reach);
+for(const [color,size] of [['#401a0e',17],['#ffd7ad',12]]){
+c.fillStyle=color;
+for(let i=0;i<=10;i++){
+const ax=262+Math.round((x-262)*i/10)+Math.round(4*reach*Math.sin(Math.PI*i/10));
+const ay=857+Math.round((y-857)*i/10);
+c.fillRect(ax-size+6,ay-size,size*2-12,size*2);
+c.fillRect(ax-size,ay-size+6,size*2,size*2-12);
+c.fillRect(ax-size+3,ay-size+3,size*2-6,size*2-6);
+}
+}
+c.drawImage(paw.canvas,x-25,y-24);
+}
+const LEFT=-1, RIGHT=1;
+const direction=[0,RIGHT,RIGHT];
+const held=[];
+const eyesClosed=[];
+const blinking=[false,false,false];
+const blinkTimers=[];
+function restingPose(seat){
+return blinking[seat]?eyesClosed[seat]:held[seat];
+}
+function blinkInterval(){
+return 8000+6000*(Math.random()+Math.random());
+}
+function setBlinks(enabled){
+function closeEyes(seat){
+const duration=130+Math.random()*35;
+const interval=blinkInterval();
+blinking[seat]=true;
+blinkTimers[seat]=setTimeout(()=>{
+blinking[seat]=false;
+blinkTimers[seat]=setTimeout(()=>closeEyes(seat),interval-duration);
+refresh();
+},duration);
+refresh();
+}
+for(let seat=0;seat<3;seat++){
+clearTimeout(blinkTimers[seat]);
+blinking[seat]=false;
+if(enabled&&!document.hidden){
+blinkTimers[seat]=setTimeout(()=>closeEyes(seat),blinkInterval());
+}
+}
+refresh();
+}
+function hold(seat,yaw){
+direction[seat]=yaw;
+const [,,,w,h]=buddies[seats[seat]];
+for(const closed of [false,true]){
+const image=surface(w,h);
+image.drawImage(readingPose(seat,yaw,closed),0,0);
+const frames=closed?eyesClosed:held;
+frames[seat]=image.canvas;
+}
+}
+function read(c,seat,action,p){
+const turning=action==='page';
+const follow=seat===1?glide((p-.38)/.48):glide((p-.2)/.5);
+const yaw=turning?LEFT+2*follow:RIGHT-2*glide((p-.1)/.76);
+const head=readingPose(seat,yaw,blinking[seat]);
+if(turning){
+if(seat===1)flip(c,head,p);
+else bunnyFlip(c,head,p);
+}else{
+const [,x,y]=buddies[seats[seat]];
+c.drawImage(head,x,y);
+}
+}
+const deskLayers=[
+{
+center:179, top:222,
+widths:[95,95,95,95,95,91,91,87,87,83,79,75,63,47],
+shades:['#ffcd54','#ffbe46','#ec9433'],
+hands:new Path2D('M216 216H315V255H266L258 262H234L226 258V254H222V234H216Z'),
+cover:'M67 284L93 239L179 258L259 239L288 284Z',
+binding:'#da5021',
+paper:'M77 281L101 240Q146 231 180 248Q211 232 257 240L278 281Z',
+crease:'M180 248V280',
+sheet:'M98 251Q140 242 172 256 M189 256Q219 243 257 251',
+original:'M32 270H165V245L180 249L217 238V270H320V306H32Z',
+upper:new Path2D('M32 18H323V258H266L258 262H234L226 258V254H222V234H147V230H90L78 219H32Z')
+},
+{
+center:1123, top:510,
+widths:[108,108,108,108,104,104,100,96,92,88,84,80,76,68,60,52,40,28],
+shades:['#ffd3ae','#f9bf91','#df9568'],
+hands:new Path2D('M957 484H1051L1084 500L1091 512V532L1076 538L1067 543L1050 548L1023 562L1012 569H989V561H957Z M1184 516L1213 486H1276V551H1257L1252 562L1233 567L1212 560L1202 552L1188 547L1184 537Z'),
+cover:'M1007 586L1035 542L1125 564L1211 542L1242 586Z',
+binding:'#798b36',
+paper:'M1019 584L1044 545Q1085 532 1125 555Q1164 532 1207 545L1230 584Z',
+crease:'M1125 555V583',
+sheet:'M1040 555Q1086 541 1117 561 M1133 561Q1164 541 1209 555',
+original:'M957 574H1036L1064 550L1081 539H1178V550L1206 564L1219 574H1276V616H957Z',
+upper:new Path2D('M957 355H1276V551H1257L1252 562L1233 567L1212 560L1202 552L1188 547L1184 537H1076L1067 543L1050 548L1023 562L1012 569H989V561H957Z')
+}
+];
+function deskBook(seat){
+const layer=deskLayers[seat];
+const [,sx,sy,w,h]=buddies[seats[seat]];
+const book=surface(w,h);
+book.translate(-sx,-sy);
+book.save();
+book.beginPath();
+book.rect(sx,sy,w,seat===0?270-sy:578-sy);
+book.clip();
+book.lineJoin='round';
+for(const [path,color] of [[layer.cover,layer.binding],[layer.paper,'#ffeacf']]){
+fill(book,color,path);
+book.lineWidth=6;
+book.strokeStyle='#401b10';
+book.stroke(new Path2D(path));
+}
+book.strokeStyle='#f2c099';
+book.lineWidth=3;
+for(let i=0;i<3;i++){
+book.save();
+book.translate(0,i*8);
+book.stroke(new Path2D(layer.sheet));
+book.restore();
+}
+book.stroke(new Path2D(layer.crease));
+book.restore();
+book.clip(new Path2D(layer.original));
+book.drawImage(poses[seats[seat]],sx,sy);
+return book.canvas;
+}
+function buildDeskBuddy(seat,source){
+const [,sx,sy,w,h]=buddies[seats[seat]];
+const layer=deskLayers[seat];
+const body=surface(w,h);
+body.translate(-sx,-sy);
+layer.widths.forEach((r,i)=>{
+const y=layer.top+i*4;
+body.fillStyle='#401b0d';
+body.fillRect(layer.center-r-6,y,2*r+12,10);
+for(let k=2;k>=0;k--){
+const radius=layer.widths[i+2-k];
+if(!radius)continue;
+body.fillStyle=layer.shades[k];
+body.fillRect(layer.center-radius,y,radius*2,4);
+}
+});
+body.clip(layer.upper);
+body.drawImage(source,sx,sy);
+const arms=surface(w,h);
+arms.translate(-sx,-sy);
+if(seat===0)arms.drawImage(brieParts.pencil,sx,sy);
+arms.clip(layer.hands);
+arms.drawImage(source,sx,sy);
+return {body:body.canvas,arms:arms.canvas,source};
+}
+function hopAtDesk(c,seat,rise){
+const [,sx,sy]=buddies[seats[seat]];
+const layer=deskLayers[seat];
+const source=seat===0?brieParts.base:held[1];
+if(!rise){
+c.drawImage(held[seat],sx,sy);
+return;
+}
+layer.book??=deskBook(seat);
+if(layer.buddy?.source!==source)layer.buddy=buildDeskBuddy(seat,source);
+const {body,arms}=layer.buddy;
+c.drawImage(body,sx,sy-rise);
+c.drawImage(layer.book,sx,sy);
+c.drawImage(arms,sx,sy-rise);
+}
+function celebrate(c,seat,p,dance){
+const beat=p*(dance?danceBeats:1);
+const phase=beat%1;
+const sign=Math.floor(beat)%2?-1:1;
+const flight=Math.min(1,Math.max(0,(phase-.12)/.76));
+const hop=4*flight*(1-flight);
+const shift=dance?Math.sin(beat*Math.PI):0;
+if(!dance&&seat!==2){
+hopAtDesk(c,seat,Math.round(24*hop-3*Math.sin(phase*tau)));
+return;
+}
+const tilt=direction[seat]*(1-glide(Math.min(p,1-p)/.09));
+const face=tilt?readingPose(seat,tilt,false):poses[seats[seat]];
+if(seat!==2){
+const rise=hop*(sign>0?16:20)-3*Math.sin(phase*tau);
+anchored(c,seat,shift*13,rise,face);
+return;
+}
+const rise=hop*(dance?(sign>0?30:39):21)-4*Math.sin(phase*tau);
+c.translate(177+Math.round(shift*10),834-Math.round(rise));
+c.rotate(shift*.115);
+c.translate(-177,-834);
+c.drawImage(dance?face:held[2],46,620);
+}
+function stars(seat,p){
+const [x,y]=positions[seat];
+for(let k=0;k<5;k++){
+const phase=(p*2+k*.4)%1;
+const radius=Math.round(4*Math.sin(phase*Math.PI)*Math.min(1,p*9,(1-p)*9));
+if(radius<=0)continue;
+const sx=x+(k%2?-1:1)*(123+8*(k%3));
+const sy=y-92-30*k-Math.round(phase*48);
+ctx.fillStyle='#ffa929';
+ctx.fillRect(sx-radius,sy-4*radius,2*radius,8*radius);
+ctx.fillRect(sx-3*radius,sy-radius,6*radius,2*radius);
+ctx.fillStyle='#fff4a3';
+ctx.fillRect(sx-radius,sy-2*radius,2*radius,4*radius);
+ctx.fillRect(sx-2*radius,sy-radius,4*radius,2*radius);
+}
+}
+function pose(seat,action,p){
+const index=seats[seat];
+const [,sx,sy,sw,sh,width]=buddies[index];
+const [x,y]=positions[seat];
+const w=Math.round(width*stage.width/810),h=Math.round(w*sh/sw);
+ctx.save();
+ctx.translate(x-Math.floor(w/2),y-h);
+ctx.scale(w/sw,h/sh);
+ctx.translate(-sx,-sy);
+if(action==='dance'||action==='bounce')celebrate(ctx,seat,p,action==='dance');
+if(action==='write')write(ctx,p);
+if(action==='read'||action==='page')read(ctx,seat,action,p);
+if(action==='swing'){
+ctx.drawImage(restingPose(1),sx,sy);
+}
+ctx.restore();
+}
+function swingFeet(step){
+for(const [i,x] of [1050,1091].entries()){
+const z=i?-step:step;
+const front=Math.max(0,z),back=Math.max(0,-z);
+const y=549+front*2-back*4;
+const span=14+front-back;
+ctx.fillStyle='#421f11';
+ctx.fillRect(x-6,523,13,y-518);
+ctx.fillRect(x-span,y,span*2+1,9+front);
+ctx.fillStyle=back>1?'#de9134':'#f1a132';
+ctx.fillRect(x-3,525,7,y-521);
+ctx.fillRect(x-span+3,y+1,span*2-5,6+front);
+for(const dx of [-1,0,1])ctx.fillRect(x+dx*(span-5)-2,y+5,5,5+front);
+if(front>1){
+ctx.fillStyle='#ffd05c';
+ctx.fillRect(x-8,y+3,16,4);
+}
+}
+}
+const kicks=[0,1,2,3,3,2,1,0,-1,-2,-3,-3,-2,-1,0,1,2,2,1,0,-1,-2,-2,-1,0];
+function paint(){
+ctx.drawImage(backdrop,0,0);
+atmosphere.draw(ctx);
+const {action,p}=active[1]||{};
+if(action==='swing')swingFeet(kicks[Math.floor(p*kicks.length)]);
+else{
+const kick=action==='dance'?Math.round(3*Math.sin(danceBeats*Math.PI*p)):0;
+ctx.save();
+if(action==='bounce'){
+ctx.beginPath();
+ctx.rect(1020,523,105,60);
+ctx.clip();
+ctx.translate(0,-Math.round(14*Math.sin(p*Math.PI)**2));
+}
+paintFeet(ctx,seats[1],kick);
+ctx.restore();
+}
+seats.forEach((index,i)=>{
+const motion=active[i];
+if(motion)pose(i,motion.action,motion.p);
+else paintBuddy(ctx,index,...positions[i],restingPose(i));
+});
+paintArmrests(ctx);
+active.forEach((motion,i)=>{
+if(motion?.action==='dance')stars(i,motion.p);
+});
+}
+function finish(seat){
+const motion=active[seat];
+active[seat]=null;
+motion?.done?.();
+}
+function stop(){
+cancelAnimationFrame(frame);
+frame=null;
+active.forEach((_,seat)=>finish(seat));
+paint();
+}
+function reset(startPage=RIGHT){
+backdrop.width=room.width;
+backdrop.height=room.height;
+paintRoom(backdrop.getContext('2d'),libraryCalendar.date(day));
+held[0]=poses[0];
+const [,x,y,w,h]=buddies[0];
+const brie=surface(w,h);
+brie.translate(-x,-y);
+brie.drawImage(held[0],x,y);
+blink(brie,0);
+eyesClosed[0]=brie.canvas;
+hold(1,startPage);
+hold(2,startPage);
+stop();
+}
+function tick(now){
+let changed=false;
+active.forEach((motion,seat)=>{
+if(!motion)return;
+const {action,start}=motion;
+const elapsed=Math.max(0,now-start);
+if(elapsed>=lengths[action]){
+if(action==='read'||action==='page')hold(seat,action==='page'?RIGHT:LEFT);
+finish(seat);
+changed=true;
+}else if(Math.floor(elapsed/40)!==motion.step){
+motion.step=Math.floor(elapsed/40);
+motion.p=elapsed/lengths[action];
+changed=true;
+}
+});
+if(changed)paint();
+frame=active.some(Boolean)?requestAnimationFrame(tick):null;
+}
+function play(action,seat,onFinish){
+if(action==='write')seat=0;
+if(action==='swing')seat=1;
+finish(seat);
+if(action==='read'&&direction[seat]===LEFT)action='page';
+active[seat]={action,start:performance.now(),step:-1,p:0,done:onFinish};
+if(frame==null)frame=requestAnimationFrame(tick);
+}
+function stopReaction(){
+active.forEach((motion,seat)=>{
+if(motion?.action==='dance'||motion?.action==='bounce')finish(seat);
+});
+paint();
+}
+const timers=[];
+let robinAction='swing';
+function setActivities(enabled,onFinish){
+function schedule(seat,first=false){
+const delay=first?5000+Math.random()*20000:18000+Math.random()*15000;
+timers[seat]=setTimeout(()=>{
+if(!active[seat]){
+play(['write',robinAction,'read'][seat],seat,onFinish);
+if(seat===1)robinAction=robinAction==='swing'?'read':'swing';
+}
+schedule(seat);
+},delay);
+}
+for(let seat=0;seat<3;seat++){
+clearTimeout(timers[seat]);
+if(enabled&&!document.hidden)schedule(seat,true);
+}
+}
+function refresh(){
+if(frame==null)paint();
+}
+return {play,stop,stopReaction,reset,refresh,setBlinks,setActivities,
+danceDuration:lengths.dance,onRight:seat=>direction[seat]===RIGHT};
+})();
+</script>
+<script>
+window.addEventListener('load', () => {
+if (!stage.naturalWidth || !atlas.naturalWidth) return;
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const message = document.querySelector('#message');
+let bubbleTimer, celebratingTask, lastLine;
+function pick(items, previous) {
+const options = items.filter(item => item !== previous);
+return options[Math.floor(Math.random() * options.length)];
+}
+function syncMotion() {
+studyMotion.setBlinks(!reduced.matches);
+studyMotion.setActivities(!reduced.matches);
+}
+function clearBubble() {
+clearTimeout(bubbleTimer);
+celebratingTask = null;
+message.classList.remove('show');
+message.replaceChildren();
+}
+function react(action, taskId) {
+const seat = Math.floor(Math.random() * 3);
+clearBubble();
+let { text, duration } = newTaskMessage;
+if (action === 'dance') {
+celebratingTask = taskId;
+lastLine = pick(praise, lastLine);
+text = lastLine;
+duration = studyMotion.danceDuration;
+}
+showSpeech(message, seat, text, duration);
+bubbleTimer = setTimeout(clearBubble, duration);
+if (!reduced.matches) {
+studyMotion.stopReaction();
+studyMotion.play(action, seat);
+}
+}
+studyMotion.reset();
+syncMotion();
+atmosphere.start(studyMotion.refresh, !reduced.matches);
+room.addEventListener('newday', () => {
+studyMotion.reset();
+atmosphere.setLight('auto');
+studyMotion.refresh();
+});
+document.addEventListener('taskadded', () => react('bounce'));
+document.addEventListener('taskcompleted', event => react('dance', event.detail));
+document.addEventListener('taskreopened', event => {
+if (event.detail !== celebratingTask) return;
+studyMotion.stopReaction();
+clearBubble();
+});
+document.addEventListener('visibilitychange', syncMotion);
+reduced.addEventListener('change', () => {
+studyMotion.stop();
+syncMotion();
+atmosphere.run(!reduced.matches);
+});
+});
+</script>
+<script>
+(() => {
+const key = 'avas-library.tasks.v1';
+const entry = document.querySelector('#entry');
+const input = document.querySelector('#new-task');
+const entryDate = entry.querySelector('.date');
+const entrySubject = entry.querySelector('.subject');
+const subjectPicker = document.querySelector('#subject-picker');
+const subjectInput = subjectPicker.querySelector('input');
+const sort = document.querySelector('#sort');
+const sortKey = 'avas-library.completed-sort';
+const alphabetical = new Intl.Collator('en', { numeric: true, sensitivity: 'accent' });
+const active = document.querySelector('#active');
+const completed = document.querySelector('#completed');
+const details = completed.closest('details');
+const template = document.querySelector('#row');
+const warning = document.querySelector('#warning');
+const toast = document.querySelector('#toast');
+const picker = document.querySelector('#date-picker');
+const calendarInput = picker.querySelector('input');
+let tasks = [];
+let canSave = true;
+function warn(text) {
+warning.textContent = text;
+warning.hidden = false;
+}
+function load() {
+try {
+const stored = JSON.parse(localStorage.getItem(key) ?? '[]');
+if (!Array.isArray(stored) || !stored.every(task => task && typeof task.id === 'string' &&
+typeof task.text === 'string' && typeof task.done === 'boolean' &&
+typeof task.due === 'string' && (!task.due || Number.isFinite(Date.parse(task.due))))) {
+throw new Error('Invalid task data');
+}
+tasks = stored.map(task => ({
+...task,
+subject: typeof task.subject === 'string' ? task.subject : '',
+completedAt: Number.isFinite(task.completedAt) ? task.completedAt : 0
+}));
+const preference = localStorage.getItem(sortKey);
+if ([...sort.options].some(option => option.value === preference)) sort.value = preference;
+canSave = true;
+warning.hidden = true;
+} catch {
+canSave = false;
+warn('Couldn’t open your browser’s saved list. Changes in this tab won’t be saved.');
+}
+}
+function save() {
+if (!canSave) return;
+try {
+localStorage.setItem(key, JSON.stringify(tasks));
+warning.hidden = true;
+} catch {
+warn('Couldn’t save changes in this browser. Keep this tab open to avoid losing them.');
+}
+}
+function today() {
+return libraryCalendar.date(libraryCalendar.today()).toISOString().slice(0, 10);
+}
+function showDate(button, due, done = false) {
+const time = button.querySelector('time');
+const now = today();
+const options = { month: 'short', day: 'numeric', timeZone: 'UTC' };
+if (due.slice(0, 4) !== now.slice(0, 4)) options.year = 'numeric';
+const label = due ? new Date(due).toLocaleDateString('en-US', options) : '';
+time.textContent = due === now ? 'Today' : label;
+time.dateTime = due;
+const overdue = !done && due !== '' && due < now;
+button.classList.toggle('overdue', overdue);
+button.title = due ? (overdue ? 'Overdue, ' : 'Due ') + label + ' · Change date' : 'Set due date';
+button.setAttribute('aria-label', button.title);
+}
+function openPicker(panel, button) {
+panel.showPopover();
+const rect = button.getBoundingClientRect();
+const left = Math.min(rect.right - panel.offsetWidth, innerWidth - panel.offsetWidth - 8);
+const top = rect.bottom + 7 + panel.offsetHeight < innerHeight
+? rect.bottom + 7 : rect.top - panel.offsetHeight - 7;
+panel.style.left = Math.max(8, left) + 'px';
+panel.style.top = Math.max(8, top) + 'px';
+panel.querySelector('input').focus({ preventScroll: true });
+}
+function showSubject(button, subject, grouped = false) {
+button.querySelector('span').textContent = grouped ? '' : subject;
+button.title = subject ? 'Change subject · ' + subject : 'Set subject';
+button.setAttribute('aria-label', button.title);
+}
+let subjectTask, choices;
+function chooseSubject(button, task) {
+subjectTask = task;
+choices = [...new Set(tasks.map(item => item.subject).filter(Boolean))].sort(alphabetical.compare);
+document.querySelector('#subjects').replaceChildren(...choices.map(text => new Option(text, text)));
+subjectInput.value = task ? task.subject : entrySubject.querySelector('span').textContent;
+openPicker(subjectPicker, button);
+subjectInput.select();
+}
+function applySubject(value) {
+const trimmed = value.trim().replace(/\s+/g, ' ');
+const subject = choices.find(name => alphabetical.compare(name, trimmed) === 0) ?? trimmed;
+subjectPicker.hidePopover();
+if (subjectTask) {
+subjectTask.subject = subject;
+save();
+render();
+findRow(subjectTask.id).querySelector('.subject').focus({ preventScroll: true });
+} else {
+showSubject(entrySubject, subject);
+input.focus();
+}
+}
+entrySubject.onclick = () => chooseSubject(entrySubject);
+document.querySelector('#clear-subject').onclick = () => applySubject('');
+subjectPicker.onsubmit = event => {
+event.preventDefault();
+applySubject(subjectInput.value);
+};
+let dateButton, dateTask;
+function chooseDate(button, task) {
+dateButton = button;
+dateTask = task;
+calendarInput.value = button.querySelector('time').dateTime;
+openPicker(picker, button);
+}
+function applyDate(due) {
+if (dateTask) {
+dateTask.due = due;
+save();
+}
+showDate(dateButton, due, dateTask?.done);
+picker.hidePopover();
+if (dateTask) dateButton.focus();
+else input.focus();
+}
+entryDate.onclick = () => chooseDate(entryDate);
+document.querySelector('#clear-date').onclick = () => applyDate('');
+document.querySelector('#save-date').onclick = () => {
+if (calendarInput.reportValidity()) applyDate(calendarInput.value);
+};
+calendarInput.onkeydown = event => {
+if (event.key === 'Enter') {
+event.preventDefault();
+document.querySelector('#save-date').click();
+}
+};
+function closePicker() {
+document.querySelector('.picker:popover-open')?.hidePopover();
+}
+window.addEventListener('resize', closePicker);
+window.addEventListener('scroll', closePicker);
+function edit(row, task) {
+const name = row.querySelector('.name');
+const editor = document.createElement('textarea');
+editor.className = 'edit';
+editor.rows = 1;
+editor.maxLength = input.maxLength;
+editor.value = task.text;
+editor.setAttribute('aria-label', 'Edit task');
+function fit() {
+editor.style.height = 'auto';
+editor.style.height = editor.scrollHeight + 'px';
+}
+editor.oninput = fit;
+editor.onblur = () => {
+const text = editor.value.replace(/[\r\n]+/g, ' ').trim();
+if (text && text !== task.text) {
+task.text = text;
+save();
+}
+editor.replaceWith(name);
+labelRow(row, task);
+};
+editor.onkeydown = event => {
+if (event.isComposing || !['Escape', 'Enter'].includes(event.key)) return;
+event.preventDefault();
+if (event.key === 'Escape') editor.value = task.text;
+editor.blur();
+name.focus();
+};
+name.replaceWith(editor);
+fit();
+editor.focus();
+editor.select();
+}
+function labelRow(row, task) {
+row.querySelector('.name').textContent = task.text;
+row.querySelector('.check').setAttribute('aria-label', (task.done ? 'Reopen ' : 'Complete ') + task.text);
+row.querySelector('.delete').setAttribute('aria-label', 'Delete ' + task.text);
+row.querySelector('.grip')?.setAttribute('aria-label', 'Reorder ' + task.text + ' with up and down arrows');
+}
+sort.onchange = () => {
+try {
+localStorage.setItem(sortKey, sort.value);
+} catch {
+warn('Couldn’t save your sorting preference in this browser.');
+}
+render();
+};
+function completedOrder(a, b) {
+if (sort.value === 'subject' && a.subject !== b.subject) {
+if (!a.subject) return 1;
+if (!b.subject) return -1;
+return alphabetical.compare(a.subject, b.subject);
+}
+return b.completedAt - a.completedAt;
+}
+function render() {
+closePicker();
+active.replaceChildren();
+completed.replaceChildren();
+const open = tasks.filter(task => !task.done);
+const done = tasks.filter(task => task.done);
+if (sort.value !== 'list') done.sort(completedOrder);
+const grouped = sort.value === 'subject';
+let group, lastSubject;
+for (const task of [...open, ...done]) {
+const row = template.content.firstElementChild.cloneNode(true);
+row.dataset.id = task.id;
+const grip = row.querySelector('.grip');
+const check = row.querySelector('.check');
+const date = row.querySelector('.date');
+const subject = row.querySelector('.subject');
+check.checked = task.done;
+if (task.done) grip.remove();
+else enableReorder(grip, row, task);
+labelRow(row, task);
+showSubject(subject, task.subject, task.done && grouped);
+subject.onclick = () => chooseSubject(subject, task);
+showDate(date, task.due, task.done);
+date.onclick = () => chooseDate(date, task);
+row.querySelector('.name').onclick = () => edit(row, task);
+row.querySelector('.delete').onclick = () => removeTask(task);
+check.onchange = () => {
+const next = row.nextElementSibling ?? row.previousElementSibling;
+const keyboard = check.matches(':focus-visible');
+task.done = check.checked;
+task.completedAt = task.done ? Date.now() : 0;
+save();
+render();
+document.dispatchEvent(new CustomEvent(task.done ? 'taskcompleted' : 'taskreopened', { detail: task.id }));
+if (!keyboard) return;
+const target = next ? findRow(next.dataset.id) : findRow(task.id);
+if (!task.done || next) target.querySelector('.check').focus({ preventScroll: true });
+else details.querySelector('summary').focus({ preventScroll: true });
+};
+if (!task.done) {
+active.append(row);
+continue;
+}
+if (!group || (grouped && lastSubject !== task.subject)) {
+group = document.createElement('ul');
+lastSubject = task.subject;
+if (grouped) {
+const heading = document.createElement('h2');
+heading.textContent = lastSubject || 'No subject';
+completed.append(heading);
+}
+completed.append(group);
+}
+group.append(row);
+}
+details.hidden = !completed.childElementCount;
+if (details.hidden) details.open = false;
+}
+function findRow(id) {
+return [...document.querySelectorAll('#tasks li')].find(row => row.dataset.id === id);
+}
+entry.onsubmit = event => {
+event.preventDefault();
+const text = input.value.trim();
+if (!text) return input.focus();
+const due = entryDate.querySelector('time').dateTime;
+const subject = entrySubject.querySelector('span').textContent;
+tasks.unshift({ id: crypto.randomUUID(), text, due, subject, done: false, completedAt: 0 });
+save();
+render();
+entry.reset();
+showDate(entryDate, '');
+showSubject(entrySubject, '');
+input.focus();
+document.dispatchEvent(new Event('taskadded'));
+};
+let undoTimer;
+const removed = [];
+function removeTask(task) {
+const index = tasks.indexOf(task);
+removed.push({ task, index, after: tasks[index + 1]?.id, before: tasks[index - 1]?.id });
+tasks.splice(index, 1);
+save();
+render();
+toast.hidden = false;
+clearTimeout(undoTimer);
+undoTimer = setTimeout(() => {
+toast.hidden = true;
+removed.length = 0;
+}, 8000);
+}
+toast.querySelector('button').onclick = () => {
+const { task, index, after, before } = removed.pop();
+const next = tasks.findIndex(item => item.id === after);
+const prior = tasks.findIndex(item => item.id === before);
+tasks.splice(next >= 0 ? next : prior >= 0 ? prior + 1 : index, 0, task);
+save();
+render();
+toast.hidden = !removed.length;
+if (task.done) details.open = true;
+findRow(task.id).querySelector('.name').focus({ preventScroll: true });
+};
+function move(task, target, after) {
+if (!target || task.id === target.dataset.id) return;
+const open = tasks.filter(item => !item.done && item !== task);
+const index = open.findIndex(item => item.id === target.dataset.id);
+if (index < 0) return;
+open.splice(index + Number(after), 0, task);
+let position = 0;
+tasks = tasks.map(item => item.done ? item : open[position++]);
+save();
+render();
+findRow(task.id).querySelector('.grip').focus();
+}
+let dragging;
+function clearMark() {
+active.querySelector('.before, .after')?.classList.remove('before', 'after');
+}
+function finishDrag() {
+clearMark();
+active.querySelector('.dragging')?.classList.remove('dragging');
+dragging = null;
+}
+function enableReorder(grip, row, task) {
+grip.onkeydown = event => {
+if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+event.preventDefault();
+const down = event.key === 'ArrowDown';
+move(task, down ? row.nextElementSibling : row.previousElementSibling, down);
+};
+grip.ondragstart = event => {
+dragging = task;
+event.dataTransfer.effectAllowed = 'move';
+event.dataTransfer.setData('text/plain', task.id);
+event.dataTransfer.setDragImage(row, 14, row.offsetHeight / 2);
+row.classList.add('dragging');
+};
+grip.ondragend = finishDrag;
+}
+function lowerHalf(row, y) {
+return y > row.getBoundingClientRect().top + row.offsetHeight / 2;
+}
+active.ondragover = event => {
+if (!dragging) return;
+event.preventDefault();
+clearMark();
+const row = event.target.closest('li');
+if (row && row.dataset.id !== dragging.id) {
+row.classList.add(lowerHalf(row, event.clientY) ? 'after' : 'before');
+}
+};
+active.ondragleave = event => {
+if (!active.contains(event.relatedTarget)) clearMark();
+};
+active.ondrop = event => {
+if (!dragging) return;
+event.preventDefault();
+const row = event.target.closest('li');
+if (row) move(dragging, row, lowerHalf(row, event.clientY));
+finishDrag();
+};
+window.addEventListener('storage', event => {
+if (event.key !== key && event.key !== null) return;
+load();
+removed.length = 0;
+toast.hidden = true;
+finishDrag();
+render();
+});
+window.addEventListener('pagehide', () => document.querySelector('.edit')?.blur());
+document.querySelector('#room').addEventListener('newday', () => {
+showDate(entryDate, entryDate.querySelector('time').dateTime);
+const rows = new Map(tasks.map(task => [task.id, task]));
+document.querySelectorAll('#tasks li').forEach(row => {
+const task = rows.get(row.dataset.id);
+showDate(row.querySelector('.date'), task.due, task.done);
+});
+});
+load();
+render();
+})();
+</script>
+</body>
+</html>
