@@ -19,6 +19,11 @@ a{color:#4b6047;font-size:14px;text-underline-offset:3px}
 </style>
   <style>
 .scene{width:min(100%,810px);position:relative;margin:auto}
+.scene.closer{width:min(100%,850px);overflow:hidden;border-radius:12px;box-shadow:0 2px 4px #43240817}
+.room-art{position:relative}
+.closer .room-art,.closer > #room{width:113%;margin-left:-13%}
+.closer .room-art #room{width:100%}
+.closer #room{border-radius:0;box-shadow:none}
 #message{
   --left:36.5%; --bottom:68%;
   width:var(--width);position:absolute;left:var(--left);bottom:var(--bottom);transform:translateX(-50%);
@@ -27,6 +32,9 @@ a{color:#4b6047;font-size:14px;text-underline-offset:3px}
 #message canvas{width:100%;height:auto;image-rendering:pixelated}
 #message[data-seat="1"]{--left:49.5%;--bottom:65%}
 #message[data-seat="2"]{--left:calc(73% - var(--width) / 2);--bottom:68%}
+.closer #message{--left:28.245%}
+.closer #message[data-seat="1"]{--left:42.935%}
+.closer #message[data-seat="2"]{--left:calc(69.49% - var(--width) / 2)}
 #message.show{opacity:1;animation:speak var(--duration,5s) steps(3,end) both}
 @keyframes speak{
   0%{opacity:1;transform:translate(-50%,6px)}
@@ -50,6 +58,9 @@ button, summary, .check { cursor: pointer }
 button { display: inline-flex; align-items: center; justify-content: center; border-radius: 7px }
 button svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; pointer-events: none }
 :focus-visible { outline: 2px solid var(--green); outline-offset: 2px }
+.greet { position: absolute; transform: translateX(-50%); touch-action: manipulation; appearance: none }
+.greet.bird::after { content: ""; position: absolute; top: 100%; width: 46%; height: 38% }
+.greet:focus-visible { outline-color: var(--cream); box-shadow: 0 0 0 4px var(--ink) }
 #tasks { max-width: 660px; margin: 28px auto 48px; text-align: left; font: 18px/1.45 Georgia, serif }
 #entry, li { display: flex; align-items: center }
 #entry {
@@ -162,8 +173,10 @@ summary:hover { color: var(--ink) }
   <main>
     <h1>Ava’s Library</h1>
     <p>Today’s study buddies<span class="dot" aria-hidden="true"></span><strong id="lineup">Brie, Robin, and Bunny</strong></p>
-    <div class="scene">
-      <canvas id="room" data-seats="0,8,10" width="2172" height="724" role="img" aria-label="Brie, Robin, and Bunny studying in the library"></canvas>
+    <div class="scene closer">
+      <div class="room-art">
+        <canvas id="room" data-animated width="2172" height="724" role="img" aria-label="Study buddies in the library"></canvas>
+      </div>
       <div id="message" role="status"></div>
     </div>
 
@@ -240,7 +253,11 @@ function today(now = new Date()) {
 const [m, d, y] = nyc.format(now).split('/').map(Number);
 return Date.UTC(y, m - 1, d) / ms;
 }
-return {today,date:day=>new Date(day*ms)};
+function animatedLineup(day) {
+const first = Date.UTC(2026, 11, 17) / ms;
+return (day - first) % 2 === 0 ? [0, 8, 10] : [3, 6, 11];
+}
+return {today,animatedLineup,date:day=>new Date(day*ms)};
 })();
 </script>
 <script>
@@ -360,18 +377,18 @@ return canvas;
 }
 </script>
 <script>
-const buddies={0:['Brie',32,18,291,286,87],8:['Robin',957,355,319,261,93],10:['Bunny',46,620,249,338,71]};
+const buddies={0:['Brie',32,18,291,286,87],3:['Cheddar',983,70,302,239,87],6:['Chick',341,350,291,266,87],8:['Robin',957,355,319,261,93],10:['Bunny',46,620,249,338,71],11:['Chipmunk',315,644,303,309,82]};
 const room = document.querySelector('#room');
 const caption = document.querySelector('#lineup');
 const stage = new Image();
 const atlas = new Image();
 stage.src = new URL('room-dusk.png', document.baseURI);
-atlas.src = new URL('study-atlas.png', document.baseURI);
+atlas.src = new URL('study-atlas.png?v=2', document.baseURI);
 let day = libraryCalendar.today();
 let lastDay = day;
-const seats=room.dataset.seats.split(',').map(Number);
+let seats=libraryCalendar.animatedLineup(day);
 const dateLabel = new Intl.DateTimeFormat('en-US', {timeZone:'UTC', month:'short', day:'numeric'});
-const mouths={0:[167,177,13,11],8:[1117,450,16,11],10:[167,782,15,8]};
+const mouths={0:[167,177,13,11],3:[1096,177,13,11],6:[492,454,14,12],8:[1117,450,16,11],10:[167,782,15,8],11:[501,778,15,8]};
 function studyPose(index) {
 const [,sx,sy,sw,sh]=buddies[index];
 const sprite=document.createElement('canvas');
@@ -392,7 +409,22 @@ art.imageSmoothingEnabled=false;
 art.drawImage(detail,x-sx,y-sy,width,height);
 return sprite;
 }
-let brieParts;
+const writers={};
+function poseBounds(index){
+return buddies[index===3?0:index];
+}
+function writerLayers(base,dancing,arm,barrels){
+function hold(barrel){
+const canvas=document.createElement('canvas');
+canvas.width=base.width;
+canvas.height=base.height;
+const c=canvas.getContext('2d');
+c.drawImage(barrel,0,0);
+c.drawImage(arm,0,0);
+return canvas;
+}
+return {base,dancing,arm,barrels,pencil:hold(barrels.pencil),marker:hold(barrels.marker)};
+}
 function prepareBrie(sprite){
 const part=()=>{
 const canvas=document.createElement('canvas');
@@ -432,7 +464,8 @@ paint('#3d1b10','M76 268L96 239Q134 232 166 242V275H76Z');
 paint('#ffe9cc','M86 268L100 244Q132 237 166 247V275H86Z');
 paint('#f5c69f','M108 260Q130 254 165 261V264Q130 258 108 264Z M108 251Q130 245 165 252V255Q130 249 108 255Z');
 desk.restore();
-const palette={X:'#41180e',r:'#de3b23',o:'#ff7850',s:'#b52714',g:'#ffc85a',w:'#ffe6c1',b:'#c58247'};
+const palette={X:'#41180e',r:'#de3b23',o:'#ff7850',s:'#b52714',g:'#ffc85a',w:'#ffe6c1',b:'#c58247',
+P:'#382046',p:'#b280ed',l:'#e6caff',v:'#7944b4',d:'#5a3183'};
 const pencilRows=[
 '..XXXX','.XroorX','XrrooggX','XrrggwwXX','XsggwwgXoX',
 '.XggggXroX','..XggXrrooX','...XXsrrrooX','....XsrrrooX',
@@ -442,30 +475,98 @@ const pencilRows=[
 '.............XbwwwwX','..............XbbwwX','...............XbbXX',
 '................XXbXX','..................XXX','....................X'
 ];
+const markerRows=[
+'...PPP','..PllpP','.PllpppP','PlpppvvPP','PpppvvPplP','PppvvPppllP',
+'.PvvPvpppllP','..PPvvpppllP',
+...Array.from({length:10},(_,i)=>'.'.repeat(3+i)+'PvvpppllP'),
+'.............PvvpppP','..............PvvvPdP','...............PPPdPP',
+'................PvdPP','.................PPPP'
+];
 const arm=part();
-pencilRows.forEach((row,y)=>[...row].forEach((color,x)=>{
-if(color==='.')return;
-arm.fillStyle=palette[color];
-arm.fillRect(78+x*4,174+y*4,4,4);
-}));
-arm.clip(new Path2D('M32 201H55L69 210L84 204L98 219Q121 220 129 238L128 249L122 256L110 261L97 259L88 264H32Z'));
+arm.clip(new Path2D('M32 201H55L69 210L74 215V226L83 229L98 219Q121 220 129 238L128 249L122 256L110 261L97 259L88 264H32Z'));
 arm.drawImage(sprite,32,18);
-const pencil=arm.canvas;
+function barrel(rows){
+const bare=part();
+rows.forEach((row,y)=>[...row].forEach((color,x)=>{
+if(color==='.')return;
+bare.fillStyle=palette[color];
+bare.fillRect(78+x*4,174+y*4,4,4);
+}));
+return bare.canvas;
+}
+const barrels={pencil:barrel(pencilRows),marker:barrel(markerRows)};
 const dancing=part();
 dancing.drawImage(desk.canvas,32,18);
 desk.drawImage(sprite,167-32,150-18,39,27,167,177,39,33);
 paint('#38170e','M173 183h6v6h3v3h9v-3h3v-6h6v9h-3v3h-3v3h-15v-3h-3v-3h-3Z');
-brieParts={base:desk.canvas,dancing:dancing.canvas,pencil};
+writers[0]=writerLayers(desk.canvas,dancing.canvas,arm.canvas,barrels);
 const whole=part();
 whole.drawImage(desk.canvas,32,18);
-whole.drawImage(pencil,32,18);
+whole.drawImage(writers[0].pencil,32,18);
+return whole.canvas;
+}
+function prepareCheddar(sprite){
+const [,x,y,w,h]=poseBounds(3);
+function layer(){
+const canvas=document.createElement('canvas');
+canvas.width=w;
+canvas.height=h;
+const c=canvas.getContext('2d');
+c.translate(-x,-y);
+return c;
+}
+const brie=writers[0];
+const desk=layer();
+desk.drawImage(sprite,0,0,302,132,30,58,302,132);
+desk.drawImage(sprite,0,81,302,6,30,190,302,48);
+desk.fillStyle='#421b0e';
+desk.fillRect(64,238,224,20);
+desk.fillStyle='#ffa818';
+desk.fillRect(72,233,209,19);
+desk.save();
+desk.clip(new Path2D('M32 269L82 261L96 239L126 236L156 238L180 246L208 237L227 230L242 220H260L268 212V201H284L296 207H322V305H32Z'));
+desk.drawImage(brie.base,x,y);
+desk.restore();
+function shade(c,outline){
+c.save();
+c.clip(new Path2D(outline));
+c.globalCompositeOperation='multiply';
+c.fillStyle='#ffcc58';
+c.fillRect(x,y,w,h);
+c.restore();
+}
+const right='M217 235L232 219L262 214L268 201H285L299 208H322V250L263 262H234L217 253Z';
+const tinted=layer();
+tinted.drawImage(desk.canvas,x,y);
+shade(tinted,right);
+tinted.globalCompositeOperation='destination-in';
+tinted.drawImage(desk.canvas,x,y);
+function tintGrip(art){
+const grip=layer();
+grip.drawImage(art,x,y);
+shade(grip,'M32 200H57L69 209L84 204L100 218L126 234V264H32Z');
+grip.globalCompositeOperation='destination-in';
+grip.drawImage(art,x,y);
+return grip.canvas;
+}
+const arm=tintGrip(brie.arm);
+const base=layer();
+base.drawImage(tinted.canvas,x,y);
+base.drawImage(sprite,113,67,39,27,143,165,39,28);
+base.fillStyle='#38170e';
+base.fill(new Path2D('M150 171h6v6h3v3h9v-3h3v-6h6v9h-3v3h-3v3h-15v-3h-3v-3h-3Z'));
+writers[3]=writerLayers(base.canvas,tinted.canvas,arm,brie.barrels);
+const whole=layer();
+whole.drawImage(base.canvas,x,y);
+whole.drawImage(writers[3].pencil,x,y);
 return whole.canvas;
 }
 const poses=[];
-const covers=['M62 298H165L170 303H187L193 298H294'];
+const covers=['M62 298H165L170 303H187L193 298H294',,,'M1028 287L1064 289L1114 305H1135L1185 289H1224'];
+const spreads={1:[506,'#ffd269'],3:[1125,'#ffd1a5']};
 function flattenPage(sprite,index) {
 const [,sx,sy]=buddies[index];
-const spine=1125,chest='#ffd1a5';
+const [spine,chest]=spreads[index-5];
 const ctx=sprite.getContext('2d');
 ctx.save();
 ctx.translate(spine-sx,-sy);
@@ -486,6 +587,7 @@ ctx.restore();
 }
 function seatedPose(index) {
 const sprite=studyPose(index);
+if(index===3)return prepareCheddar(sprite);
 if(index>=5&&index<10)flattenPage(sprite,index);
 if(index>=covers.length) return sprite;
 const [,sx,sy]=buddies[index];
@@ -503,7 +605,7 @@ ctx.restore();
 return index===0?prepareBrie(sprite):sprite;
 }
 function paintBuddy(ctx, index, x, base, sprite=poses[index]) {
-const [,,,sw,sh,displayWidth]=buddies[index];
+const [,,,sw,sh,displayWidth]=poseBounds(index);
 const w=Math.round(displayWidth * stage.width / 810);
 const h=Math.round(w*sh/sw);
 ctx.drawImage(sprite,x-Math.floor(w/2),base-h,w,h);
@@ -580,8 +682,28 @@ ctx.clip(new Path2D('M10 15H26V20H32V18H41V23H42V19H45V14H58V24H60V33H57V37H53V3
 ctx.drawImage(stage,1750,0,320,184,0,0,80,46);
 ctx.restore();
 }
+function paintDeskLamp(ctx) {
+const offset=33;
+const patch=(x,y,w,h,left,top,width=w,height=h)=>
+ctx.drawImage(stage,x,y,w,h,left,top,width,height);
+ctx.save();
+ctx.imageSmoothingEnabled=false;
+patch(616,283,37,11,616,294,37,14);
+patch(674,308,18,14,603,308,71,14);
+patch(450,322,56,82,620,322);
+patch(450,322,56,82,564,322);
+patch(450,322,56,82,508,322);
+patch(449,404,88,55,552,404);
+patch(641,430,38,33,586,430,56,33);
+patch(650,463,44,31,526,463,116,31);
+ctx.translate(-offset,0);
+ctx.clip(new Path2D('M546 296H638V299H643V304H651V309H656V314H661V319H666V327H673V335H676V365H671V370H665V375H640V404H645V423H639V428H624V424H618V406H624V375H596V382H599V392H593V440H600V447H607V452H614V457H622V460H628V473H641V484H628V490H614V494H545V491H531V486H522V473H530V460H536V457H546V453H553V448H556V439H561V395H553V379H565V375H530V372H520V368H512V365H509V330H516V319H522V314H527V309H532V305H536V300H546Z'));
+patch(507,293,172,201,507,293);
+ctx.restore();
+}
 function paintRoom(ctx, date) {
 ctx.drawImage(stage,0,0);
+if(typeof studyMotion!=='undefined')paintDeskLamp(ctx);
 paintWindow(ctx);
 const wood=ctx.createLinearGradient(0,196,0,210);
 wood.addColorStop(0,'#582113');
@@ -623,12 +745,12 @@ return;
 }
 room.width=stage.naturalWidth;
 room.height=stage.naturalHeight;
-seats.forEach(i=>poses[i]=seatedPose(i));
+for(const i of [0,3,6,8,10,11])poses[i]=seatedPose(i);
 render();
 function checkDay(){
 const now=libraryCalendar.today();
 if(now!==lastDay && day===lastDay){
-day=now; render();
+day=now; seats=libraryCalendar.animatedLineup(day); render();
 room.dispatchEvent(new Event('newday'));
 }
 lastDay=now;
@@ -878,7 +1000,7 @@ return {draw,start,run,setLight};
 const studyMotion=(()=>{
 const ctx=room.getContext('2d');
 const backdrop=document.createElement('canvas');
-const lengths={write:3450,swing:2700,page:2150,read:820,bounce:540,dance:5000};
+const lengths={write:3450,highlight:2850,swap:2100,swing:2700,page:2150,read:820,bounce:540,dance:5000};
 const danceBeats=lengths.dance/500;
 const tau=Math.PI*2;
 let frame;
@@ -893,8 +1015,14 @@ function fill(c,color,shape){
 c.fillStyle=color;
 c.fill(new Path2D(shape));
 }
+const eyesBySprite={
+3:[[124,163,'#ffa813'],[203,163,'#ffa813']],
+6:[[469,460,'#ffd562'],[551,455,'#ffd360']],
+11:[[480,774,'#ffce93'],[556,766,'#ffcc90']]
+};
 function blink(c,seat){
-const eyes=[
+const index=seats[seat];
+const eyes=eyesBySprite[index]??[
 [[149,176,'#fbcc5e'],[225,175,'#fbcc5e']],
 [[1097,456,'#d76839'],[1178,451,'#d76839']],
 [[147,784,'#fad5af'],[224,774,'#fbd5af']]
@@ -903,9 +1031,9 @@ for(const [x,y,color] of eyes){
 c.save();
 c.translate(x,y);
 c.beginPath();
-c.ellipse(0,0,12,14,0,0,tau);
+c.ellipse(0,0,12,index===11?15:14,0,0,tau);
 c.fillStyle=color;
-if(seat===1){
+if(index===8){
 const feathers=c.createLinearGradient(0,-14,0,14);
 feathers.addColorStop(0,'#d2673b');
 feathers.addColorStop(.46,'#dc6536');
@@ -918,23 +1046,209 @@ fill(c,'#38170e','M-11 -3h5v4H6v-4h5v6H7v3H-7V3h-4Z');
 c.restore();
 }
 }
-function write(c,p){
-c.drawImage(brieParts.base,32,18);
+let tool='pencil',used=false;
+const otherTool=()=>tool==='pencil'?'marker':'pencil';
+const nextDeskAction=()=>used&&Math.random()<.45?'swap':'write';
+const deskTools={};
+function toolStrip(name,colors,rows){
+const strip=surface(rows[0].length,rows.length);
+rows.forEach((row,y)=>[...row].forEach((key,x)=>{
+if(key==='.')return;
+strip.fillStyle=colors[key];
+strip.fillRect(x,y,1,1);
+}));
+deskTools[name]=strip.canvas;
+}
+toolStrip('marker',{X:'#382046',l:'#e6caff',p:'#b280ed',v:'#7944b4',d:'#5a3183'},[
+'.XXXXXXXXXXXXXXXXXXXXXXX....',
+'XllllvXllllllllllllllllpX...',
+'XlpppvXlppppppppppppppppvXX.',
+'XppppvXpppppppppppppppppvdpX',
+'XpppvvXvvvvvvvvvvvvvvvvvvdpX',
+'XvvvvvXvvvvvvvvvvvvvvvvvXXX.',
+'.XXXXXXXXXXXXXXXXXXXXXXX....'
+]);
+toolStrip('pencil',{X:'#41180e',r:'#de3b23',o:'#ff7850',s:'#b52714',g:'#ffc85a',w:'#ffe6c1',b:'#c58247'},[
+'.XXXXXXXXXXXXXXXXXXXXXX......',
+'XooogwwXooooooooooooooXwXX...',
+'XrrrgggXrrrrrrrrrrrrrrXwwwXX.',
+'XrrrgggXrrrrrrrrrrrrrrXwwwwXX',
+'XsssgggXssssssssssssssXbbXX..',
+'.XXXXXXXXXXXXXXXXXXXXXXX.....'
+]);
+const slotY=name=>name==='marker'?300:270;
+const slotX=5;
+function barrel(c,name){
+const image=deskTools[name];
+c.imageSmoothingEnabled=false;
+c.drawImage(image,-image.width*2,-image.height*2,image.width*4,image.height*4);
+}
+function onDesk(c,name){
+c.save();
+c.translate(slotX,slotY(name));
+c.fillStyle='#67311370';
+c.fillRect(-54,9,109,6);
+c.rotate(Math.PI);
+barrel(c,name);
+c.restore();
+}
+function writerBody(c){
+c.drawImage(writers[seats[0]].base,32,18);
 if(blinking[0])blink(c,0);
+}
+const movingArm=surface(236,172);
+movingArm.imageSmoothingEnabled=false;
+function drawArm(c,x,y,drawTool){
+const art=writers[seats[0]].arm;
+const a=movingArm;
+a.clearRect(0,0,a.canvas.width,a.canvas.height);
+if(drawTool){
+a.save();
+a.translate(64,-158);
+drawTool(a);
+a.restore();
+}
+const open=glide((106-x)/79);
+const bend=Math.PI/2-1.03*open+.18*glide((y-258)/28);
+const shoulderX=62,shoulderY=216;
+const distance=Math.hypot(x-shoulderX,y-shoulderY);
+const restingReach=Math.hypot(106-shoulderX,238-shoulderY);
+const r=18+Math.max(0,distance-restingReach)*.78;
+const dx=(r-6)*Math.sin(bend)+10*Math.cos(bend);
+const dy=(r-6)*(1-Math.cos(bend))+10*Math.sin(bend);
+const length=Math.sqrt(distance*distance-dy*dy);
+const wrist=length-dx;
+a.save();
+a.translate(x+64,y-158);
+a.rotate(Math.atan2(y-shoulderY,x-shoulderX)-Math.atan2(dy,length));
+a.save();
+if(wrist>20)a.drawImage(art,41,208,14,38,-wrist-1,-12,wrist-18,38);
+a.translate(-wrist,6-r);
+a.beginPath();
+a.arc(0,0,r,Math.PI/2,Math.PI/2+bend);
+a.lineWidth=36;
+a.strokeStyle='#411b0e';
+a.stroke();
+const slices=16;
+const halfWidth=1+(r+12)*bend/(2*slices);
+const strip=new Path2D();
+strip.rect(-halfWidth,6,2*halfWidth,23);
+for(let i=0;i<slices;i++){
+const fraction=(i+.5)/slices;
+a.save();
+a.rotate(bend*fraction);
+a.translate(0,r-18);
+a.clip(strip);
+a.translate(0,6);
+a.scale(1,23/15);
+a.translate(0,-9);
+a.rotate(-Math.PI/2*fraction);
+a.drawImage(art,0,206,44,40,-42,-2,44,40);
+a.restore();
+}
+a.rotate(bend);
+a.translate(0,r-18);
+a.rotate(-Math.PI/2);
+const shoulder=a.getTransform();
+a.setTransform(1,0,0,1,64,-158);
+if(seats[0]===0){
+a.fillStyle='#411b0e';
+a.fillRect(48,198,6,6);
+}
+a.beginPath();
+a.rect(0,180,57,24);
+a.rect(0,204,seats[0]===3?57:60,6);
+a.rect(0,210,92,45);
+a.clip();
+a.setTransform(shoulder);
+a.clip(new Path2D('M-32 -25H0V1H-36V-8L-32 -16Z'));
+a.fillStyle='#411b0e';
+a.fillRect(-36,-16,5,9);
+a.drawImage(art,0,183,42,26,-42,-25,42,26);
+a.drawImage(art,30,203,3,4,-10,-6,6,6);
+a.restore();
+a.drawImage(art,53,183,45,63,-21,-37,45,63);
+a.restore();
+c.drawImage(a.canvas,-64,158);
+}
+const writerPoses={};
+function atRest(c,name){
+c.drawImage(blinking[0]?writerPoses[name].closed:writerPoses[name].open,32,18);
+}
+function write(c,p){
+writerBody(c);
 const progress=Math.min(1,Math.max(0,(p-.19)/.72));
 const reach=p<.19 ? (1-Math.cos(Math.PI*p/.19))/2 : 1-progress;
 const stroke=Math.sin(tau*progress*4)*Math.sin(Math.PI*progress);
 const lift=p<.19 ? Math.sin(Math.PI*p/.19) : 0;
+writingPose(c,'pencil',-5*reach+2*stroke,0,1-.19*reach+.024*stroke,-.105*lift+.075*stroke);
+}
+function writingPose(c,name,dx,dy,width,angle){
 c.save();
-c.translate(58-5*reach+2*stroke,208);
-c.scale(1-.19*reach+.024*stroke,1);
-c.rotate(-.105*lift+.075*stroke);
-c.drawImage(brieParts.pencil,32-58,18-208);
+c.translate(58+dx,208+dy);
+c.scale(width,1);
+c.rotate(angle);
+c.drawImage(writers[seats[0]][name],32-58,18-208);
 c.restore();
+}
+const pickupX=12, pickupLift=16;
+function carry(c,name,t){
+const arc=Math.sin(Math.PI*t);
+const x=Math.round(106+(slotX+pickupX-106)*t-6*arc);
+const lift=name==='pencil'?7*arc:0;
+const approach=238+30*t+8*arc-lift;
+const y=Math.round(approach+(slotY(name)-pickupLift-268)*glide((t-.67)/.33));
+if(x===106&&y===238)return atRest(c,name);
+writerBody(c);
+drawArm(c,x,y,layer=>{
+if(t===1)return onDesk(layer,name);
+if(t<.05){
+layer.drawImage(writers[seats[0]].barrels[name],32+x-106,18+y-238);
+return;
+}
+const turn=glide(t/.64);
+const upright=glide(t/.27);
+const grip=glide((t-.4)/.55);
+const along=-3-10*upright+(pickupX+13)*grip;
+const across=-21+11*upright-(pickupLift-10)*grip;
+layer.translate(x,y);
+layer.rotate(.84+(Math.PI-.84)*turn);
+layer.translate(along,across);
+layer.scale(1-.13*Math.sin(Math.PI*turn),1);
+barrel(layer,name);
+});
+}
+function swap(c,p){
+const incoming=otherTool();
+if(p<.4){
+onDesk(c,incoming);
+carry(c,tool,glide((p-.04)/.36));
+}else if(p>.6){
+onDesk(c,tool);
+carry(c,incoming,glide((.96-p)/.36));
+}else{
+writerBody(c);
+onDesk(c,'pencil');
+onDesk(c,'marker');
+const t=glide((p-.4)/.2);
+const y=slotY(tool)+(slotY(incoming)-slotY(tool))*t;
+drawArm(c,slotX+pickupX,Math.round(y-pickupLift-6*Math.sin(Math.PI*t)));
+}
+}
+function highlight(c,p){
+if(p<=.03||p>=.97)return atRest(c,'marker');
+const first=glide((p-.1)/.29),back=glide((p-.39)/.15);
+const second=glide((p-.54)/.29),home=glide((p-.83)/.14);
+const lift=4*back*(1-back)+4*home*(1-home);
+const dx=-Math.round(32*(first-back+second-home));
+const dy=-Math.round(9*(1-back)*glide((p-.03)/.07)+9*lift);
+if(!dx&&!dy)return atRest(c,'marker');
+writerBody(c);
+writingPose(c,'marker',dx*.18,dy,1+dx*.006,0);
 }
 const leaf=surface(60,32);
 const edges=[22,21,19,16,13,10,6,3,1,-2,-5,-9,-13,-16,-19,-21,-22];
-function turn(c,p){
+function turn(c,p,spine){
 const n=Math.floor(p*(edges.length+2))-1;
 if(n<0||n>=edges.length)return;
 const edge=edges[n],side=Math.sign(edge);
@@ -960,17 +1274,18 @@ for(const dy of [2,4,6])leaf.fillRect(x,y+dy,1,1);
 }
 c.save();
 c.imageSmoothingEnabled=false;
-c.drawImage(leaf.canvas,1002,464,240,128);
+c.drawImage(leaf.canvas,spine-123,464,240,128);
 c.restore();
 }
 const working=surface(320,340);
 const posed=surface(400,410);
 function anchored(c,seat,dx,rise,face){
 const index=seats[seat];
-const [,sx,sy,w,h]=buddies[index];
+const [,sx,sy,w,h]=poseBounds(index);
+const writer=seat===0;
 const [start,join]=[[201,238],[480,515]][seat];
 working.clearRect(0,0,w,h);
-working.drawImage(seat===0?brieParts.dancing:face,0,0);
+working.drawImage(writer?writers[seats[0]].dancing:face,0,0);
 posed.clearRect(0,0,400,410);
 const boundary=join-sy;
 for(let row=0;row<boundary;row++){
@@ -981,24 +1296,55 @@ const bottom=row+1-Math.round(rise*Math.min(1,(boundary-row-1)/(join-start)));
 posed.drawImage(working.canvas,0,row,w,1,40+x,50+top,w,bottom-top);
 }
 posed.drawImage(working.canvas,0,boundary,w,h-boundary,40,50+boundary,w,h-boundary);
-if(seat===0){
+if(index===0){
 fill(c,'#411b0e','M49 216V202H54V196H60V189H70V185H99V230H56Z');
 fill(c,'#ffda69','M56 220V205H61V199H67V195H76V190H99V229H56Z');
 }
 c.drawImage(posed.canvas,sx-40,sy-50);
-if(seat===0)c.drawImage(brieParts.pencil,sx,sy);
+if(writer)c.drawImage(writers[seats[0]][tool],sx,sy);
 }
 const glide=t=>(1-Math.cos(Math.PI*Math.max(0,Math.min(t,1))))/2;
 const faceBuffer=surface(320,340);
 const features=[1028,1062,1097,1140,1178,1211,1216];
 const faceLeft=[1028,1036,1062,1096,1136,1171,1216];
 const faceRight=[1028,1073,1112,1154,1188,1213,1216];
+const readerBounds={
+8:[1028,1216,407,487,1140],
+10:[86,264,746,812,185]
+};
+const cheeks={
+6:[402,454,565,590,421,447,484,496, -22,12],
+11:[405,466,569,594,695,757,797,809, -19,10]
+};
+function glance(index,yaw){
+const [,sx,sy,w,h]=buddies[index];
+const [left,a,b,right,top,brow,chin,end,l,r]=cheeks[index];
+const shift=yaw<0?-yaw*l:yaw*r;
+const src=[sx,left,a,b,right,sx+w];
+const c=faceBuffer;
+c.imageSmoothingEnabled=false;
+for(let y=sy;y<sy+h;y++){
+const row=y-sy;
+const tilt=Math.round(yaw*Math.max(0,brow-y)*.085);
+const amount=Math.min((y-top)/(brow-top),(end-y)/(end-chin),1);
+const dx=amount>0?Math.round(shift*glide(amount)):0;
+if(!dx){
+c.drawImage(working.canvas,0,row,w,1,tilt,row,w,1);
+continue;
+}
+const dst=[sx,left,a+dx,b+dx,right,sx+w];
+for(let i=0;i<5;i++){
+c.drawImage(working.canvas,src[i]-sx,row,src[i+1]-src[i],1,
+dst[i]-sx+tilt,row,dst[i+1]-dst[i],1);
+}
+}
+c.imageSmoothingEnabled=true;
+return c.canvas;
+}
 function readingPose(seat,yaw,closed){
 const index=seats[seat];
 const [,sx,sy,w,h]=buddies[index];
-const bird=seat===1;
-const [left,right,top,bottom,center]=bird
-?[1028,1216,407,487,1140]:[86,264,746,812,185];
+const robin=index===8;
 working.clearRect(0,0,w,h);
 working.drawImage(poses[index],0,0);
 if(closed){
@@ -1009,6 +1355,8 @@ working.restore();
 }
 const c=faceBuffer;
 c.clearRect(0,0,320,340);
+if(cheeks[index])return glance(index,yaw);
+const [left,right,top,bottom,center]=readerBounds[index];
 const brow=top-sy;
 c.drawImage(working.canvas,0,brow,w,h-brow,0,brow,w,h-brow);
 for(let row=0;row<brow;row++){
@@ -1017,7 +1365,7 @@ c.drawImage(working.canvas,0,row,w,1,offset,row,w,1);
 }
 c.save();
 c.translate(-sx,-sy);
-if(bird){
+if(robin){
 c.clip(new Path2D('M1051 408H1193V422H1200V435H1210V451H1216V487H1028V441H1036V426H1051Z'));
 working.save();
 working.translate(-sx,-sy);
@@ -1026,19 +1374,19 @@ fill(working,'#fb703b','M1210 450H1220V488H1210Z');
 fill(working,'#eb6838','M1210 447H1220V451H1210Z');
 working.restore();
 }
-const target=bird?1125+29*yaw:center;
-const columns=bird&&faceLeft.map((x,i)=>x+(faceRight[i]-x)*(yaw+1)/2);
+const target=robin?1125+29*yaw:center;
+const columns=robin&&faceLeft.map((x,i)=>x+(faceRight[i]-x)*(yaw+1)/2);
 let j=0;
 for(let x=left;x<right;x++){
 const u=(x-target)/(x<target?target-left:right-target);
 const depth=1-Math.abs(u)**2.6;
 let source=Math.round(x-yaw*depth*17);
-if(bird){
+if(robin){
 while(x>=columns[j+1])j++;
 const t=(x-columns[j])/(columns[j+1]-columns[j]);
 source=Math.round(features[j]+t*(features[j+1]-features[j]));
 }
-const dip=Math.round(depth*(Math.abs(yaw)*(bird?6:5)+yaw*u*8));
+const dip=Math.round(depth*(Math.abs(yaw)*(robin?6:5)+yaw*u*8));
 c.drawImage(working.canvas,source-sx,top-sy-dip,1,bottom-top,x,top,1,bottom-top);
 }
 c.restore();
@@ -1062,54 +1410,84 @@ fill(base,'#ffeacf','M1180 547L1205 551L1217 555L1229 574H1180Z');
 fill(base,'#f7cda7','M1180 552L1209 558L1215 563L1180 555Z M1180 560L1213 567L1218 572L1180 564Z');
 return {wing:wing.canvas,base:base.canvas};
 }
-let feathers;
+const chickWing=new Path2D('M550 539L554 518L570 504L580 493H602L632 518V571H592L564 554L554 547Z');
+function chickLayers(){
+const wing=surface(82,78);
+wing.translate(-550,-494);
+wing.clip(new Path2D('M551 537L558 522L571 509L583 500H601L632 520V561H599L580 554L566 548Z'));
+wing.drawImage(poses[6],341,350);
+const base=surface(291,266);
+base.translate(-341,-350);
+fill(base,'#421b0e','M548 481H591V498H596V513H598V527H594V537H586V551H545Z');
+fill(base,'#ffda6b','M545 480H586V501H590V513H591V526H587V533H581V547H545Z');
+fill(base,'#401d0e','M548 539L573 541L602 554L614 576H548Z');
+fill(base,'#ffebcd','M548 545L573 547L597 557L607 573H548Z');
+fill(base,'#f4c497','M548 551L589 558L593 563L548 555Z M548 560L599 568L603 574L548 564Z');
+return {wing:wing.canvas,base:base.canvas};
+}
+const wingCache={};
 function flip(c,head,p){
-feathers??=wingLayers();
+const index=seats[1],chick=index===6;
+const [,sx,sy,w,h]=buddies[index];
+const spine=spreads[index-5][0];
+const feathers=wingCache[index]??=chick?chickLayers():wingLayers();
 const progress=Math.max(0,Math.min(1,(p-.08)/.85));
 const reach=glide(p/.49)-glide((p-.54)/.38);
 if(!reach){
-c.drawImage(head,957,355);
-turn(c,progress);
+c.drawImage(head,sx,sy);
+turn(c,progress,spine);
 return;
 }
-working.clearRect(0,0,working.canvas.width,working.canvas.height);
+working.clearRect(0,0,w,h);
 working.drawImage(head,0,0);
 working.save();
-working.translate(-957,-355);
-working.clip(wingMask);
-working.clearRect(1180,486,90,90);
-working.drawImage(feathers.base,957,355);
+working.translate(-sx,-sy);
+working.clip(chick?chickWing:wingMask);
+working.clearRect(sx,sy,w,h);
+working.drawImage(feathers.base,sx,sy);
 working.restore();
-c.drawImage(working.canvas,0,0,319,261,957,355,319,261);
-turn(c,progress);
+c.drawImage(working.canvas,0,0,w,h,sx,sy,w,h);
+turn(c,progress,spine);
 c.save();
-c.translate(1215-9*reach,499+12*reach);
-c.rotate(1.75*reach);
+const ax=chick?589:1215,ay=chick?504:499;
+c.translate(ax-(chick?2:9)*reach,ay+12*reach);
+c.rotate((chick?1.52:1.75)*reach);
 c.scale(1-.22*reach,1+.23*reach);
-c.drawImage(feathers.wing,-35,-13);
+c.drawImage(feathers.wing,chick?-39:-35,chick?-10:-13);
 c.restore();
 }
-const paw=surface(50,48);
+const upright={
+10:{spine:182,rim:840,x:261,y:858,armX:262,armY:857,
+hand:'M238 862V850L245 841L255 836H270L284 847V870L271 881H250Z',
+skin:'#ffd7ad',patch:[
+['#411b0d','M236 844L266 835L281 847V876H236Z'],
+['#ab3024','M236 845L257 835V869L236 874Z'],
+['#f68d39','M236 845L255 836V839L236 849Z'],
+['#ffd8b4','M262 841H273V848H278V869H270V874H262Z']]},
+11:{spine:508,rim:837,x:585,y:856,armX:587,armY:857,
+hand:'M564 863V847L573 837H596L608 846V865L596 876H575Z',
+skin:'#ffcc88',patch:[
+['#411b0d','M563 843L579 834H596L605 847V871H563Z'],
+['#58612a','M563 842L586 834V869L563 873Z'],
+['#e9b141','M563 841L584 834V837L563 845Z'],
+['#a15430','M593 841L600 847V867H593Z']]}
+};
 const paper=surface(44,16);
-let bunnyBook;
-function separatePaw(){
-paw.translate(-236,-834);
-paw.clip(new Path2D('M238 862V850L245 841L255 836H270L284 847V870L271 881H250Z'));
-paw.drawImage(poses[10],46,620);
-const patch=surface(50,48);
-patch.translate(-236,-834);
-fill(patch,'#411b0d','M236 844L266 835L281 847V876H236Z');
-fill(patch,'#ab3024','M236 845L257 835V869L236 874Z');
-fill(patch,'#f68d39','M236 845L255 836V839L236 849Z');
-fill(patch,'#ffd8b4','M262 841H273V848H278V869H270V874H262Z');
-return patch.canvas;
+function separatePaw(index,book){
+const [,sx,sy]=buddies[index];
+const paw=surface(50,48);
+paw.translate(25-book.x,24-book.y);
+paw.clip(new Path2D(book.hand));
+paw.drawImage(poses[index],sx,sy);
+return paw.canvas;
 }
-function bunnyFlip(c,head,p){
-c.drawImage(head,46,620);
+function uprightFlip(c,head,p,index){
+const [,sx,sy]=buddies[index];
+const book=upright[index];
 const reach=glide(p/.36)-glide((p-.45)/.39);
-if(!reach)return;
-bunnyBook??=separatePaw();
-c.drawImage(bunnyBook,236,834);
+if(!reach)return c.drawImage(head,sx,sy);
+c.drawImage(head,sx,sy);
+for(const [color,path] of book.patch)fill(c,color,path);
 const phase=glide((p-.2)/.66);
 const lift=Math.sin(Math.PI*phase);
 const edge=16*Math.cos(Math.PI*phase);
@@ -1138,22 +1516,23 @@ paper.fillRect(22+dx,front-2,1,1);
 }
 c.save();
 c.imageSmoothingEnabled=false;
-c.drawImage(paper.canvas,94,792,176,64);
+c.drawImage(paper.canvas,book.spine-88,book.rim-48,176,64);
 c.restore();
 }
-const x=261-Math.round(36*reach*glide((p-.12)/.34));
-const y=858-Math.round(31*reach+lift*5*reach);
-for(const [color,size] of [['#401a0e',17],['#ffd7ad',12]]){
+const x=book.x-Math.round(36*reach*glide((p-.12)/.34));
+const y=book.y-Math.round(31*reach+lift*5*reach);
+book.paw??=separatePaw(index,book);
+for(const [color,size] of [['#401a0e',17],[book.skin,12]]){
 c.fillStyle=color;
 for(let i=0;i<=10;i++){
-const ax=262+Math.round((x-262)*i/10)+Math.round(4*reach*Math.sin(Math.PI*i/10));
-const ay=857+Math.round((y-857)*i/10);
+const ax=book.armX+Math.round((x-book.armX)*i/10)+Math.round(4*reach*Math.sin(Math.PI*i/10));
+const ay=book.armY+Math.round((y-book.armY)*i/10);
 c.fillRect(ax-size+6,ay-size,size*2-12,size*2);
 c.fillRect(ax-size,ay-size+6,size*2,size*2-12);
 c.fillRect(ax-size+3,ay-size+3,size*2-6,size*2-6);
 }
 }
-c.drawImage(paw.canvas,x-25,y-24);
+c.drawImage(book.paw,x-25,y-24);
 }
 const LEFT=-1, RIGHT=1;
 const direction=[0,RIGHT,RIGHT];
@@ -1205,7 +1584,7 @@ const yaw=turning?LEFT+2*follow:RIGHT-2*glide((p-.1)/.76);
 const head=readingPose(seat,yaw,blinking[seat]);
 if(turning){
 if(seat===1)flip(c,head,p);
-else bunnyFlip(c,head,p);
+else uprightFlip(c,head,p,seats[seat]);
 }else{
 const [,x,y]=buddies[seats[seat]];
 c.drawImage(head,x,y);
@@ -1239,9 +1618,26 @@ original:'M957 574H1036L1064 550L1081 539H1178V550L1206 564L1219 574H1276V616H95
 upper:new Path2D('M957 355H1276V551H1257L1252 562L1233 567L1212 560L1202 552L1188 547L1184 537H1076L1067 543L1050 548L1023 562L1012 569H989V561H957Z')
 }
 ];
+const chickLayer={
+center:505,top:511,widths:[89,89,89,89,89,87,87,84,81,75,70,65,57,47,35,20],
+shades:['#ffd264','#ffc551','#ed9633'],
+hands:new Path2D('M341 477H410L448 497L470 516V539L457 545L441 550L435 558H420L414 564H399L394 568H341Z M550 543V519L570 500L584 493H632V560H610L600 562L577 553L558 546Z'),
+cover:'M391 586L416 550L506 566L594 550L619 586Z',
+binding:'#d43c29',
+paper:'M396 584L419 545Q464 532 506 555Q551 532 593 545L612 584Z',
+crease:'M506 555V583',
+sheet:'M417 555Q467 541 498 561 M514 561Q545 541 593 555',
+original:'M341 577H418L466 554H539L594 577H632V616H341Z',
+upper:new Path2D('M341 350H632V559H610L600 562L577 553L558 546L550 540V537H468L457 545L441 550L435 558H420L414 564H399L394 568H341Z')
+};
+const cheddarLayer={...deskLayers[0],shades:['#ffa818','#ef9216','#e47808']};
+function deskLayer(seat){
+if(seats[seat]===3)return cheddarLayer;
+return seats[seat]===6?chickLayer:deskLayers[seat];
+}
 function deskBook(seat){
-const layer=deskLayers[seat];
-const [,sx,sy,w,h]=buddies[seats[seat]];
+const layer=deskLayer(seat);
+const [,sx,sy,w,h]=poseBounds(seats[seat]);
 const book=surface(w,h);
 book.translate(-sx,-sy);
 book.save();
@@ -1270,8 +1666,8 @@ book.drawImage(poses[seats[seat]],sx,sy);
 return book.canvas;
 }
 function buildDeskBuddy(seat,source){
-const [,sx,sy,w,h]=buddies[seats[seat]];
-const layer=deskLayers[seat];
+const [,sx,sy,w,h]=poseBounds(seats[seat]);
+const layer=deskLayer(seat);
 const body=surface(w,h);
 body.translate(-sx,-sy);
 layer.widths.forEach((r,i)=>{
@@ -1289,15 +1685,15 @@ body.clip(layer.upper);
 body.drawImage(source,sx,sy);
 const arms=surface(w,h);
 arms.translate(-sx,-sy);
-if(seat===0)arms.drawImage(brieParts.pencil,sx,sy);
+if(seat===0)arms.drawImage(writers[seats[0]][tool],sx,sy);
 arms.clip(layer.hands);
 arms.drawImage(source,sx,sy);
 return {body:body.canvas,arms:arms.canvas,source};
 }
 function hopAtDesk(c,seat,rise){
-const [,sx,sy]=buddies[seats[seat]];
-const layer=deskLayers[seat];
-const source=seat===0?brieParts.base:held[1];
+const [,sx,sy]=poseBounds(seats[seat]);
+const layer=deskLayer(seat);
+const source=seat===0?writers[seats[0]].base:held[1];
 if(!rise){
 c.drawImage(held[seat],sx,sy);
 return;
@@ -1327,11 +1723,13 @@ const rise=hop*(sign>0?16:20)-3*Math.sin(phase*tau);
 anchored(c,seat,shift*13,rise,face);
 return;
 }
+const [,sx,sy]=buddies[seats[seat]];
+const pivot=seats[seat]===11?506:177;
 const rise=hop*(dance?(sign>0?30:39):21)-4*Math.sin(phase*tau);
-c.translate(177+Math.round(shift*10),834-Math.round(rise));
+c.translate(pivot+Math.round(shift*10),834-Math.round(rise));
 c.rotate(shift*.115);
-c.translate(-177,-834);
-c.drawImage(dance?face:held[2],46,620);
+c.translate(-pivot,-834);
+c.drawImage(dance?face:held[2],sx,sy);
 }
 function stars(seat,p){
 const [x,y]=positions[seat];
@@ -1351,13 +1749,17 @@ ctx.fillRect(sx-2*radius,sy-radius,4*radius,2*radius);
 }
 function pose(seat,action,p){
 const index=seats[seat];
-const [,sx,sy,sw,sh,width]=buddies[index];
+const [,sx,sy,sw,sh,width]=poseBounds(index);
 const [x,y]=positions[seat];
 const w=Math.round(width*stage.width/810),h=Math.round(w*sh/sw);
 ctx.save();
 ctx.translate(x-Math.floor(w/2),y-h);
 ctx.scale(w/sw,h/sh);
 ctx.translate(-sx,-sy);
+if(seat===0&&action!=='swap')onDesk(ctx,otherTool());
+if(action==='rest')atRest(ctx,tool);
+if(action==='highlight')highlight(ctx,p);
+if(action==='swap')swap(ctx,p);
 if(action==='dance'||action==='bounce')celebrate(ctx,seat,p,action==='dance');
 if(action==='write')write(ctx,p);
 if(action==='read'||action==='page')read(ctx,seat,action,p);
@@ -1406,6 +1808,7 @@ ctx.restore();
 seats.forEach((index,i)=>{
 const motion=active[i];
 if(motion)pose(i,motion.action,motion.p);
+else if(i===0)pose(0,'rest');
 else paintBuddy(ctx,index,...positions[i],restingPose(i));
 });
 paintArmrests(ctx);
@@ -1413,10 +1816,10 @@ active.forEach((motion,i)=>{
 if(motion?.action==='dance')stars(i,motion.p);
 });
 }
-function finish(seat){
+function finish(seat,completed=false){
 const motion=active[seat];
 active[seat]=null;
-motion?.done?.();
+motion?.done?.(completed);
 }
 function stop(){
 cancelAnimationFrame(frame);
@@ -1424,17 +1827,30 @@ frame=null;
 active.forEach((_,seat)=>finish(seat));
 paint();
 }
+function equip(name){
+tool=name;
+used=false;
+deskLayer(0).buddy=null;
+held[0]=writerPoses[name].open;
+eyesClosed[0]=writerPoses[name].closed;
+}
 function reset(startPage=RIGHT){
 backdrop.width=room.width;
 backdrop.height=room.height;
 paintRoom(backdrop.getContext('2d'),libraryCalendar.date(day));
-held[0]=poses[0];
-const [,x,y,w,h]=buddies[0];
-const brie=surface(w,h);
-brie.translate(-x,-y);
-brie.drawImage(held[0],x,y);
-blink(brie,0);
-eyesClosed[0]=brie.canvas;
+const [,x,y,w,h]=poseBounds(seats[0]);
+const parts=writers[seats[0]];
+for(const name of ['pencil','marker']){
+const open=surface(w,h),closed=surface(w,h);
+open.drawImage(parts.base,0,0);
+open.drawImage(parts[name],0,0);
+closed.drawImage(open.canvas,0,0);
+closed.translate(-x,-y);
+blink(closed,0);
+writerPoses[name]={open:open.canvas,closed:closed.canvas};
+}
+equip('pencil');
+readsBeforeSwing=0;
 hold(1,startPage);
 hold(2,startPage);
 stop();
@@ -1447,7 +1863,9 @@ const {action,start}=motion;
 const elapsed=Math.max(0,now-start);
 if(elapsed>=lengths[action]){
 if(action==='read'||action==='page')hold(seat,action==='page'?RIGHT:LEFT);
-finish(seat);
+if(action==='write'||action==='highlight')used=true;
+if(action==='swap')equip(otherTool());
+finish(seat,true);
 changed=true;
 }else if(Math.floor(elapsed/40)!==motion.step){
 motion.step=Math.floor(elapsed/40);
@@ -1459,7 +1877,9 @@ if(changed)paint();
 frame=active.some(Boolean)?requestAnimationFrame(tick):null;
 }
 function play(action,seat,onFinish){
-if(action==='write')seat=0;
+if(action==='swap'&&!used)return;
+if(action==='write'||action==='swap')seat=0;
+if(action==='write'&&tool==='marker')action='highlight';
 if(action==='swing')seat=1;
 finish(seat);
 if(action==='read'&&direction[seat]===LEFT)action='page';
@@ -1473,14 +1893,22 @@ if(motion?.action==='dance'||motion?.action==='bounce')finish(seat);
 paint();
 }
 const timers=[];
-let robinAction='swing';
+const averageDelay=[15500,18500,20500];
+let readsBeforeSwing=0;
+function nextBirdAction(){
+if(readsBeforeSwing>0){
+readsBeforeSwing--;
+return 'read';
+}
+readsBeforeSwing=1+Math.floor(Math.random()*3);
+return 'swing';
+}
 function setActivities(enabled,onFinish){
 function schedule(seat,first=false){
-const delay=first?5000+Math.random()*20000:18000+Math.random()*15000;
+const delay=first?5000+Math.random()*20000:averageDelay[seat]+(Math.random()-.5)*11000;
 timers[seat]=setTimeout(()=>{
 if(!active[seat]){
-play(['write',robinAction,'read'][seat],seat,onFinish);
-if(seat===1)robinAction=robinAction==='swing'?'read':'swing';
+play(seat===0?nextDeskAction():seat===1?nextBirdAction():'read',seat,onFinish);
 }
 schedule(seat);
 },delay);
@@ -1494,6 +1922,7 @@ function refresh(){
 if(frame==null)paint();
 }
 return {play,stop,stopReaction,reset,refresh,setBlinks,setActivities,
+get tool(){return tool},get canSwap(){return used},
 danceDuration:lengths.dance,onRight:seat=>direction[seat]===RIGHT};
 })();
 </script>
@@ -1517,10 +1946,9 @@ celebratingTask = null;
 message.classList.remove('show');
 message.replaceChildren();
 }
-function react(action, taskId) {
-const seat = Math.floor(Math.random() * 3);
+function react(action, { seat = Math.floor(Math.random() * 3), taskId, text = newTaskMessage.text } = {}) {
 clearBubble();
-let { text, duration } = newTaskMessage;
+let duration = newTaskMessage.duration;
 if (action === 'dance') {
 celebratingTask = taskId;
 lastLine = pick(praise, lastLine);
@@ -1534,16 +1962,39 @@ studyMotion.stopReaction();
 studyMotion.play(action, seat);
 }
 }
+const greetings = positions.map(([x, base], seat) => {
+const button = document.createElement('button');
+button.type = 'button';
+button.className = 'greet';
+if (seat === 1) button.classList.add('bird');
+button.style.left = x / room.width * 100 + '%';
+button.style.bottom = (1 - base / room.height) * 100 + '%';
+button.onclick = () => react('bounce', { seat, text: 'Hi Ava!' });
+room.parentElement.append(button);
+return button;
+});
+function positionGreetings() {
+greetings.forEach((button, seat) => {
+const index = seats[seat];
+const [,,, w, h, width] = poseBounds(index);
+button.style.width = width / 810 * 100 + '%';
+button.style.aspectRatio = w + ' / ' + h;
+button.setAttribute('aria-label', 'Say hi to ' + buddies[index][0]);
+});
+}
+positionGreetings();
 studyMotion.reset();
 syncMotion();
 atmosphere.start(studyMotion.refresh, !reduced.matches);
 room.addEventListener('newday', () => {
+clearBubble();
+positionGreetings();
 studyMotion.reset();
 atmosphere.setLight('auto');
 studyMotion.refresh();
 });
 document.addEventListener('taskadded', () => react('bounce'));
-document.addEventListener('taskcompleted', event => react('dance', event.detail));
+document.addEventListener('taskcompleted', event => react('dance', { taskId: event.detail }));
 document.addEventListener('taskreopened', event => {
 if (event.detail !== celebratingTask) return;
 studyMotion.stopReaction();
