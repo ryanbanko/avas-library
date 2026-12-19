@@ -15,7 +15,6 @@ p strong{font-weight:600}
 .dot{display:inline-block;vertical-align:middle;margin:0 8px 2px;width:5px;height:5px;background:currentColor;border-radius:50%}
 canvas{display:block}
 #room{width:min(100%,810px);height:auto;aspect-ratio:3/1;margin:auto;border-radius:12px;box-shadow:0 2px 4px #43240817}
-a{color:#4b6047;font-size:14px;text-underline-offset:3px}
 </style>
   <style>
 .scene{width:min(100%,810px);position:relative;margin:auto}
@@ -211,12 +210,60 @@ summary:hover { color: var(--ink) }
  #colors>fieldset input{margin:1px}
  #decor-toggle{right:-7px;width:28px;padding:3px}
 }
+#colors .plant-options fieldset{flex-wrap:wrap;align-items:center;gap:4px}
+#colors .plant-options legend{float:left;margin:0 12px 0 0}
+@media(max-width:560px){
+ #colors .plant-options legend{float:none;margin:auto}
+}
+</style>
+  <style>
+.lock-bar { max-width:850px; margin:auto; position:relative }
+#lock-open { position:absolute; left:0; top:-42px; z-index:1; gap:6px; padding:6px 9px; border:1px solid #cab99b; border-radius:18px; font:600 14px Georgia,serif }
+#lock-open svg { width:17px; height:17px }
+#lock-open:hover, .lock-actions button:hover { background:#e4d3b6 }
+#lock-in { max-width:660px; margin:26px auto 50px; font-family:Georgia,serif }
+#lock-in h2 { font-size:24px; margin:0 0 15px; outline:none }
+#lock-setup { max-width:330px; margin:auto }
+.lock-choice { display:flex; justify-content:space-between; align-items:center; font-size:17px; margin:10px 0 }
+.lock-choice select { font:16px Georgia,serif; color:var(--ink); background:var(--cream); border:1px solid var(--rule); border-radius:9px; padding:9px; width:78%; text-overflow:ellipsis }
+.lock-notify { display:flex; align-items:center; justify-content:center; gap:7px; cursor:pointer; font-size:16px; margin-top:18px }
+.lock-notify input { margin:0; width:16px; height:16px; accent-color:var(--green) }
+.lock-note { color:var(--muted); font:13px/1.4 system-ui,sans-serif; margin:7px 0 0 }
+.lock-actions { display:flex; align-items:center; justify-content:center; gap:10px; margin-top:18px }
+.lock-actions button { font-size:16px; padding:9px 18px; border:1px solid var(--rule); border-radius:10px }
+.lock-actions .lock-primary { min-width:104px; background:var(--green); color:white; border-color:var(--green) }
+.lock-actions .lock-primary:hover { background:#40583c }
+
+.lamp-switch:focus-visible { outline:2px solid var(--cream); box-shadow:0 0 0 4px var(--ink) }
+#lock-in #lock-status { font-size:27px; margin:0 }
+#lock-in #lock-status:has(+ #lock-clock:not([hidden])) { font-size:16px; color:var(--muted); font-weight:400; letter-spacing:.01em }
+#lock-clock { font-size:clamp(48px,7vw,64px); line-height:1.12; font-variant-numeric:tabular-nums; margin:5px auto 0 }
+@media(max-width:660px) {
+  #lock-open { top:-87px; left:0 }
+  #decor-toggle { top:-87px }
+}
+@media(max-width:570px) {
+  #lock-open { top:-85px; font-size:13px; padding:6px }
+}
+@media(max-width:424px) {
+  .lock-bar { height:41px }
+  #lock-open { top:0 }
+  #decor-toggle { top:-42px }
+  main > p { margin-bottom:9px }
+  .lock-bar:has([hidden]) { display:none }
+}
 </style>
 </head>
 <body>
   <main>
     <h1>Ava’s Library</h1>
     <p>Today’s study buddies<span class="dot" aria-hidden="true"></span><strong id="lineup">Brie, Robin, and Bunny</strong></p>
+    <div class="lock-bar">
+      <button id="lock-open" type="button" aria-controls="lock-in">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2h4m-2 0v3m6 2 2-2m-8 5v4l3 2"/><circle cx="12" cy="14" r="8.5"/></svg>
+        Lock In
+      </button>
+    </div>
     <div class="scene closer">
       <div class="room-art">
         <canvas id="room" width="2172" height="724" role="img" aria-label="Study buddies in the library"></canvas>
@@ -224,6 +271,28 @@ summary:hover { color: var(--ink) }
       <div id="message" role="status"></div>
     </div>
 
+    <section aria-label="Lock In" id="lock-in" hidden>
+      <form id="lock-setup">
+        <h2>Lock In</h2>
+        <label class="lock-choice">Timer
+          <select id="lock-minutes"><option value="0">No timer</option></select>
+        </label>
+        <label class="lock-notify"><input type="checkbox" id="lock-alert"> Notify me when time’s up</label>
+        <p class="lock-note" role="status"></p>
+        <div class="lock-actions">
+          <button type="submit" class="lock-primary">Start</button>
+          <button type="button" data-leave>Cancel</button>
+        </div>
+      </form>
+      <div id="lock-session" hidden>
+        <h2 id="lock-status" role="status" tabindex="-1"></h2>
+        <div id="lock-clock" role="timer" aria-label="Time remaining"></div>
+        <div class="lock-actions">
+          <button type="button" class="lock-primary" id="lock-toggle">Pause</button>
+          <button type="button" data-leave>Back to list</button>
+        </div>
+      </div>
+    </section>
     <section aria-label="My tasks" id="tasks">
       <noscript>Please enable JavaScript to use the task list.</noscript>
       <p id="warning" role="alert" hidden></p>
@@ -396,6 +465,7 @@ message.classList.add('show');
 }
 const speechGlyphs={
 ...calendarGlyphs,
+T:[31,4,4,4,4,4,4],
 G:[14,17,16,23,17,17,14], H:[17,17,17,31,17,17,17],
 L:[16,16,16,16,16,16,31], P:[30,17,17,30,16,16,16],
 W:[17,17,17,21,21,21,10], Y:[17,17,10,4,4,4,4],
@@ -929,8 +999,10 @@ ctx.imageSmoothingEnabled=false;
 ctx.drawImage(skyline,741,47,788,312);
 ctx.restore();
 }
-function paintPlanter(ctx){
-const leaves=document.createElement('canvas');
+function paintPlanter(ctx,ivy=true){
+ctx.save();
+const leaves=ivy?document.createElement('canvas'):null;
+if(ivy){
 leaves.width=160;
 leaves.height=92;
 const foliage=leaves.getContext('2d');
@@ -962,14 +1034,16 @@ foliage.stroke(new Path2D(
 'M25 34V41H31 M28 32H34V28H42V34H39 '+
 'M47 28H52V25H57V27H59V31H61V33H64V37H61V36H59V32H57V37H52V33H49V31 '+
 'M67 29V35H70V38H74V40H79V31H74V28H70'));
-ctx.save();
+}
 ctx.imageSmoothingEnabled=false;
 ctx.translate(1750,0);
 ctx.scale(4,4);
+if(ivy){
 ctx.save();
 ctx.clip(new Path2D('M4 27H13V14H42V13H57V16H76V29H80V41H69V37H49V33H35V42H24V35H12V41H4Z'));
 ctx.drawImage(leaves,0,0,80,46);
 ctx.restore();
+}
 ctx.save();
 ctx.translate(-2,0);
 function rect(color,...box){
@@ -1001,8 +1075,10 @@ rect('#78321b',31,41,15,1);
 rect('#ffbd68',30,36,17,1);
 for(const x of [33,38,43])rect('#ffd08a',x,35,1,3);
 ctx.restore();
+if(ivy){
 ctx.clip(new Path2D('M10 15H26V20H32V18H41V23H42V19H45V14H58V24H60V33H57V37H53V33H49V30H45V28H42V34H38V32H35V37H31V42H24V35H10Z'));
 ctx.drawImage(leaves,0,0,80,46);
+}
 ctx.restore();
 }
 const deskLampShape=new Path2D('M546 296H638V299H643V304H651V309H656V314H661V319H666V327H673V335H676V365H671V370H665V375H640V404H645V423H639V428H624V424H618V406H624V375H596V382H599V392H593V440H600V447H607V452H614V457H622V460H628V473H641V484H628V490H614V494H545V491H531V486H522V473H530V460H536V457H546V453H553V448H556V439H561V395H553V379H565V375H530V372H520V368H512V365H509V330H516V319H522V314H527V309H532V305H536V300H546Z');
@@ -1053,8 +1129,9 @@ ctx.fillStyle=wood;
 ctx.fillRect(738,196,795,14);
 if(typeof roomColors!=='undefined')roomColors.paintWood(ctx);
 calendar(ctx,date);
-paintPlanter(ctx);
+paintPlanter(ctx,typeof roomColors==='undefined'||!roomColors.plant);
 if(typeof roomColors!=='undefined')roomColors.paint(ctx);
+roomLamps.paint(ctx);
 }
 const armrests=new Path2D('M1686 567L1689 512L1693 490Q1697 459 1748 462L1801 467V592H1686Z M1446 458Q1517 430 1519 483V582H1446Z');
 function paintArmrests(ctx,source=stage){
@@ -1144,7 +1221,7 @@ const flats=[
 [158,61,4,6],[3,57,4,8],[14,71,4,5]
 ];
 const towers=[[26,29,14,9],[76,39,15,10],[126,39,13,10],[160,39,10,12],[182,38,12,5]];
-let mode,settings,lights,choice='auto';
+let mode,settings,lights;
 function renderCity(){
 const {wash,glass,reflection,lit,distant}=settings;
 c.drawImage(skyline,0,0);
@@ -1193,14 +1270,14 @@ box(c,'#37152b',x,y+Math.floor(h/2),w,1);
 c.globalAlpha=1;
 });
 }
-function setLight(value,now=new Date()){
-choice=value;
-const next=choice==='auto'?nycLight(now):choice;
+function setLight(){
+const next=nycLight(new Date());
 if(next===mode)return;
 mode=next;
 settings=modes[mode];
 lights=new Set(flats.slice(0,settings.count).map((_,i)=>i));
 renderCity();
+room.dispatchEvent(new Event('lightchange'));
 }
 let previous=-1;
 function changeLight(){
@@ -1274,23 +1351,40 @@ ctx.globalAlpha=1;
 let nextWindow,flight,brewing,nextSteam,timer,redraw,automatic;
 const later=(min,max)=>performance.now()+min+Math.random()*(max-min);
 const windowTime=()=>later(55000,65000);
-function draw(ctx){
-if(!mode)return;
-const now=performance.now();
-ctx.save();
-ctx.beginPath();
+const glass=new Path2D();
 for(const [left,right] of panes){
-ctx.rect(left,48,right-left,148);
-ctx.rect(left,210,right-left,147);
+glass.rect(left,48,right-left,148);
+glass.rect(left,210,right-left,147);
 }
-ctx.clip();
+const flightView=document.createElement('canvas');
+flightView.width=city.width;
+flightView.height=city.height;
+function drawWindow(ctx,behind=false){
+if(!mode)return;
+let view=city;
+const elapsed=performance.now()-flight;
+if(elapsed<duration){
+const frame=flightView.getContext('2d');
+frame.drawImage(city,0,0);
+plane(frame,elapsed/duration);
+view=flightView;
+}
+ctx.save();
+ctx.clip(glass);
+if(behind)ctx.globalCompositeOperation='destination-over';
 ctx.imageSmoothingEnabled=false;
-ctx.translate(741,47);
-ctx.scale(4,4);
-ctx.drawImage(city,0,0);
-if(flight!=null&&now-flight<duration)plane(ctx,(now-flight)/duration);
+ctx.drawImage(view,741,47,788,312);
 ctx.restore();
-if(brewing!=null)steam(ctx,now-brewing);
+}
+function draw(ctx,dimmed=false){
+if(!mode)return;
+if(dimmed){
+ctx.save();
+ctx.clip(glass);
+ctx.clearRect(741,47,788,312);
+ctx.restore();
+}else drawWindow(ctx);
+if(brewing!=null)steam(ctx,performance.now()-brewing);
 }
 function tick(){
 clearTimeout(timer);
@@ -1321,20 +1415,20 @@ tick();
 }
 function start(refresh,enabled){
 redraw=refresh;
-setLight('auto');
+setLight();
 run(enabled);
 document.addEventListener('visibilitychange',()=>{
-if(!document.hidden&&choice==='auto')setLight('auto');
+if(!document.hidden)setLight();
 tick();
 });
 setInterval(()=>{
-if(choice==='auto'&&!document.hidden){
-setLight('auto');
+if(!document.hidden){
+setLight();
 redraw();
 }
 },60000);
 }
-return {draw,start,run,setLight};
+return {draw,drawWindow,start,run,setLight,get mode(){return mode}};
 })();
 </script>
 <script>
@@ -2525,7 +2619,8 @@ ctx.fillRect(x-8,y+3,16,4);
 const kicks=[0,1,2,3,3,2,1,0,-1,-2,-3,-3,-2,-1,0,1,2,2,1,0,-1,-2,-2,-1,0];
 function paint(){
 ctx.drawImage(backdrop,0,0);
-atmosphere.draw(ctx);
+const dimmed=roomLamps.dimmed;
+atmosphere.draw(ctx,dimmed);
 const {action,p}=active[1]||{};
 if(action==='swing')swingFeet(kicks[Math.floor(p*kicks.length)]);
 else{
@@ -2547,6 +2642,10 @@ else if(i===0)pose(0,'rest');
 else paintBuddy(ctx,index,...positions[i],restingPose(i));
 });
 paintArmrests(ctx,backdrop);
+if(dimmed){
+roomLamps.dimInterior(ctx);
+atmosphere.drawWindow(ctx,true);
+}
 active.forEach((motion,i)=>{
 if(motion?.action==='dance')stars(i,motion.p);
 });
@@ -2703,13 +2802,15 @@ for(let i=0;i<6;i++)fringe.rect(1706+10*i,411+3*i,9,32);
 const patterns=['Crosses','Diamonds','Border'];
 const woods=['Oak','Original','Dark'];
 const shades=['Gold','Ivory'];
-const counts=[...items.map(()=>palette.length+1),patterns.length,woods.length,shades.length];
-const defaults=()=>[0,0,0,0,0,1,0];
+const plants=['Ivy','Succulent','Pothos','Wax Plant'];
+const plantIds=[0,1,2,4];
+const counts=[...items.map(()=>palette.length+1),patterns.length,woods.length,shades.length,plants.length];
+const defaults=()=>[0,0,0,0,0,1,0,0];
 let selected=defaults();
 try{
 let saved=JSON.parse(localStorage.getItem(storageKey));
 if(Array.isArray(saved))selected=counts.map((count,i)=>{
-const n=saved[i];
+const n=i===7?plantIds.indexOf(saved[i]):saved[i];
 return Number.isInteger(n)&&n>=0&&n<count?n:selected[i];
 });
 }catch{}
@@ -2723,19 +2824,26 @@ wood.rect(left,48,right-left,148);
 wood.rect(left,210,right-left,147);
 }
 wood.addPath(new Path2D(
-'M1590 99H1611V85H1615V81H1625V85H1629V99H1679V85H1683V81H1693V85H1697V99H1717V125H1714V205H1718V228H1597V222H1594V125H1590Z '+
+'M1590 99H1611V85H1615V81H1625V85H1629V99H1679V85H1683V81H1693V85H1697V99H1717V125H1714V205H1718V228H1597V222H1594V125H1590Z'));
+const hangingIvy=new Path2D(
 'M1803 70H1820V60H1856V74H1859V87H1839V98H1821V92H1803Z '+
 'M1883 70H1913V78H1916V88H1920V74H1936V58H1972V70H1984V82H1996V70H2036V81H2053V107H2030V117H1997V102H1983V91H1960V101H1943V111H1921V101H1914V90H1883Z '+
 'M1770 132H1786V110H1820V118H1836V110H1851V92H1860V82H1883V90H1895V111H1877V121H1863V132H1853V139H1836V129H1825V140H1805V158H1792V163H1770Z '+
 'M1851 137H1868V129H1888V111H1915V137H1892V149H1877V166H1851Z '+
 'M1940 106H1958V99H1979V106H1996V123H2007V148H1991V131H1979V147H1957V131H1940Z '+
-'M2015 117H2034V110H2045V122H2068V162H2044V151H2034V139H2015Z'));
+'M2015 117H2034V110H2045V122H2068V162H2044V151H2034V139H2015Z');
+const floorSilhouette=new Path2D(
+'M1939 163H2021V170H2026V186H2031V195H2036V204H2042V215H2048V227H2053V238H2059V250H2064V261H2069V275H2047V283H1999V302H2009V316H2000V557H2010V574H2021V580H2045V587H2051V612H1940V579H1969V556H1981V317H1972V301H1978V283H1913V275H1888V261H1895V249H1900V237H1906V226H1912V215H1917V203H1923V193H1929V186H1934V170H1939Z');
+wood.addPath(floorSilhouette);
 wood.addPath(new Path2D(
-'M1939 163H2021V170H2026V186H2031V195H2036V204H2042V215H2048V227H2053V238H2059V250H2064V261H2069V275H2047V283H1999V302H2009V316H2000V557H2010V574H2021V580H2045V587H2051V612H1940V579H1969V556H1981V317H1972V301H1978V283H1913V275H1888V261H1895V249H1900V237H1906V226H1912V215H1917V203H1923V193H1929V186H1934V170H1939Z '+
 'M1523 353Q1533 323 1590 323Q1620 292 1733 311Q1836 296 1836 388L1804 457L1798 465H1791V490H1804V570L1735 596H1619V594H1555V592H1490V589H1485V583H1480V577H1474V505Q1444 495 1449 470Q1453 435 1539 435Z '+
-'M1815 433H1863V441H1877V455H1872V461H1861V463H1876V473H1862V477H1815V473H1807V465H1823V462H1815Z '+
+'M1815 433H1863V441H1877V455H1872V461H1861V463H1876V473H1862V477H1815V473H1807V465H1823V462H1815Z'));
+const tableIvy=new Path2D(
 'M1843 393H1859V376H1867V370H1889V382H1898V362H1904V356H1921V362H1930V372H1951V379H1959V385H1965V400H1949V395H1942V405H1951V408H1960V428H1946V434H1952V446H1946V452H1934V446H1926V432H1931V423H1922V463H1916V466H1884V462H1880V428H1871V431H1857V416H1862V412H1858V415H1843Z '+
-'M1939 452H1958V456H1964V479H1951V486H1955V508H1948V526H1944V530H1930V514H1919V498H1929V485H1937V479H1933V461H1939Z'));
+'M1939 452H1958V456H1964V479H1951V486H1955V508H1948V526H1944V530H1930V514H1919V498H1929V485H1937V479H1933V461H1939Z');
+const originalWood=new Path2D(wood);
+originalWood.addPath(hangingIvy);
+originalWood.addPath(tableIvy);
 const ivy=new Path2D();
 ivy.rect(0,0,2172,724);
 ivy.addPath(new Path2D(
@@ -2749,12 +2857,106 @@ lampExclusion.rect(0,0,2172,724);
 lampExclusion.addPath(deskLampShape,new DOMMatrix().translate(-33,0));
 const oakExclusion=new Path2D(lampExclusion);
 oakExclusion.addPath(new Path2D('M489 473H497V480H501V483H510V486H518V488H578V486H586V484H594V480H595V473H608V484H595V490H581V494H512V491H498V486H489Z'));
+function restoreWood(ctx,replaceIvy,dark){
+ctx.save();
+ctx.imageSmoothingEnabled=false;
+const patch=(x,y,w,h,left,top,width=w,height=h)=>
+ctx.drawImage(stage,x,y,w,h,left,top,width,height);
+const wall=(x1,x2,y,h,sourceY=189,sourceHeight=108)=>{
+const joints=[1751,1787,1824,1864,1896,1918,1948,1978,2006,2034,2066,2102,2140];
+for(let i=0;i<joints.length-1;i++){
+const x=joints[i],width=joints[i+1]-x;
+if(x>=x2||x+width<=x1)continue;
+patch(i%2?1751:1787,sourceY,36,sourceHeight,x,y,width,h);
+}
+};
+const exclude=shape=>{
+const mask=new Path2D();
+mask.rect(0,0,2172,724);
+mask.addPath(shape);
+ctx.clip(mask,'evenodd');
+};
+if(replaceIvy){
+patch(253,138,30,29,253,167,30,79);
+patch(427,143,14,27,427,170,14,71);
+patch(283,136,144,7,283,143,144,73);
+patch(284,122,143,14,284,215);
+patch(283,139,6,4,283,215,6,31);
+patch(445,136,135,79,289,228,138,80);
+patch(289,122,138,14,289,308);
+patch(592,136,102,79,325,322,102,82);
+ctx.save();
+exclude(floorSilhouette);
+wall(1760,2076,47,132);
+const trim=ctx.createLinearGradient(0,47,0,178);
+trim.addColorStop(0,'#29100ed9');
+trim.addColorStop(.4,'#34110c40');
+trim.addColorStop(1,'#34110c00');
+ctx.fillStyle=trim;
+ctx.fillRect(1751,47,351,132);
+ctx.restore();
+ctx.save();
+ctx.clip(new Path2D('M1840 350H1970V532H1913V492H1921V466H1877V459H1881V435H1868V431H1840Z'));
+patch(288,422,109,117,1808,412,94,127);
+patch(288,422,109,117,1902,412,92,127);
+patch(2010,396,102,26,1839,396,133,26);
+if(!dark){
+for(let i=0;i<46;i++){
+patch(1840,349,129,1,1840,350+i);
+ctx.fillStyle='rgba(53,17,11,'+i/86+')';
+ctx.fillRect(1840,350+i,129,1);
+}
+}
+ctx.fillStyle='#38160d';
+ctx.fill(new Path2D('M1921 464H1935V468H1940V479H1936V489H1928V494H1921V498H1913V492H1921Z'));
+ctx.fillStyle='#6d2b10';
+ctx.fillRect(1921,471,13,12);
+ctx.fillRect(1921,482,7,6);
+ctx.fillRect(1913,492,5,2);
+ctx.fillStyle='#b24417';
+ctx.fillRect(1921,470,13,3);
+ctx.fillStyle='#e26b18';
+ctx.fillRect(1921,467,11,3);
+ctx.restore();
+}
+if(dark){
+ctx.save();
+exclude(floorSilhouette);
+if(!replaceIvy)exclude(tableIvy);
+ctx.clip(new Path2D('M1824 179H2132V396H1836V356H1824Z'));
+for(let i=0;i<20;i++){
+ctx.globalAlpha=(i+1)/20;
+wall(1824,2132,179+i*4,4,185+i*4,4);
+}
+wall(1824,2132,259,137,265,35);
+const shade=ctx.createLinearGradient(0,270,0,396);
+shade.addColorStop(0,'#f06f1409');
+shade.addColorStop(.5,'#310e0900');
+shade.addColorStop(1,'#290c103d');
+ctx.fillStyle=shade;
+ctx.fillRect(1824,265,308,131);
+ctx.restore();
+patch(1790,619,61,55,1860,619,245,55);
+patch(1847,674,32,24,1879,674,154,24);
+patch(1809,615,27,4,1910,615,162,4);
+for(let i=0;i<10;i++){
+ctx.globalAlpha=(10-i)/11;
+for(const x of [1856-i*4,2105+i*4])patch(1810+i,619,4,55,x,619);
+}
+ctx.globalAlpha=1;
+ctx.fillStyle='#2c0e1173';
+ctx.fillRect(1936,613,114,4);
+}
+ctx.restore();
+}
 function paintWood(ctx){
 const tone=selected[5];
+const dark=roomLamps.floorOff;
+if(selected[7]||dark)restoreWood(ctx,selected[7],dark);
 if(tone===1)return;
 ctx.save();
-ctx.clip(wood,'evenodd');
-ctx.clip(ivy,'evenodd');
+ctx.clip(selected[7]?wood:originalWood,'evenodd');
+if(!selected[7])ctx.clip(ivy,'evenodd');
 ctx.clip(tone===0?oakExclusion:lampExclusion,'evenodd');
 if(tone===0){
 ctx.globalCompositeOperation='color';
@@ -2917,6 +3119,154 @@ ctx.fillStyle='#38131d3b';
 ctx.fillRect(565,596,680,23);
 ctx.fillRect(579,619,646,5);
 }
+function paintPlants(ctx,kind){
+const outline='#321b11';
+const green=[outline,'#35411c','#486125','#698333','#96ab42','#c9ce62','#ffdf85'];
+const sage=[outline,'#394523','#536b3a','#7b9d5a','#a9c47d','#dfe8a5','#ff9773'];
+const pink=[outline,'#852a27','#c34545','#eb8079','#ffafa5','#ffd3c6','#fff2da'];
+function box(color,x,y,w=1,h=1){
+ctx.fillStyle=color;
+ctx.fillRect(x,y,w,h);
+}
+function tile(x,y,rows,palette,flip=false){
+rows.forEach((row,j)=>{
+for(let i=0;i<row.length;i++){
+const n=row[i];
+if(n!=='.')box(palette[n],x+(flip?-i:i),y+j);
+}
+});
+}
+function pot(short){
+const rows=short?4:6;
+box('#3a170f9c',-11,rows*2+3,22,3);
+for(let i=0;i<rows;i++){
+const x=10-Math.floor(i/2);
+const y=4+i*2;
+box(outline,-x,y,x*2,3);
+box('#8f351d',1-x,y,x*2-2,2);
+box('#c95a23',2-x,y,x*2-5,2);
+box('#e17b31',3-x,y,x+1,2);
+}
+box('#943b1d',-8,5,16,1);
+box('#f5a84a',-5,7,2,short?3:6);
+box(outline,-12,0,24,5);
+box('#a8451d',-11,1,22,3);
+box('#e6802a',-10,1,17,3);
+box('#ffbe55',-8,1,13,1);
+box('#ffc467',-7,2,2,2);
+}
+function jade(){
+const jadeColors=[outline,'#24391a','#3d5a29','#618738','#91b649','#d1dc70'];
+const pad=['..00000..','.0445430.','045544330','045443320','034433220','.03332210','..011110.'];
+const shoot=['.0000.','045540','045430','034430','033320','.02210','..010.'];
+box(outline,-2,-12,5,13);
+box('#89512a',-1,-12,3,12);
+box('#c07839',-1,-9,1,8);
+for(const sign of [-1,1]){
+for(let i=0;i<7;i++){
+box(outline,sign*(i+1)-1,-4-i,3,4);
+box('#8b5628',sign*(i+1),-3-i,1,2);
+}
+}
+tile(-3,-14,shoot,jadeColors);
+for(const side of [-1,1]){
+const offset=side===1?1:0;
+tile(side*11,-13+offset,shoot,jadeColors,side===1);
+tile(side*8,-12+offset,pad,jadeColors,side===1);
+tile(side*16,-11+offset,pad,jadeColors,side===1);
+tile(side*12,-6+offset,pad,jadeColors,side===1);
+}
+tile(-4,-6,shoot,jadeColors);
+tile(7,-5,pad,jadeColors,true);
+}
+function rosette(){
+const leaf=['.0000......','.0664000...','.06455440..','.044554430.','.034444330.','..03333320.','...02222210','.....11110.'];
+const upright=['...00...','..0660..','.064540.','.045540.','03455430','03444430','02344320','01233210','.011110.'];
+const rim=['.00000......','066444000...','06455544400.','.0344444430.','..0333333320','...012222210','.....011110.'];
+box(sage[1],-9,-11,19,12);
+tile(-3,-18,upright,sage);
+for(const side of [-1,1]){
+const flip=side===1;
+tile(side*10,-15,leaf,sage,flip);
+tile(side*15,-10,leaf,sage,flip);
+tile(side*16,-5,rim,sage,flip);
+tile(side*7,-12,leaf,sage,flip);
+}
+tile(-3,-10,upright,sage);
+tile(-10,-5,rim,sage);
+tile(11,-4,rim,sage,true);
+}
+function pearls(){
+const lime=[outline,'#324513','#536c1d','#7e9b25','#abca40','#f0ed83'];
+const bead=['..000..','.044430.','0455420','0454430','0344320','.032210.','..000..'];
+const small=['.000.','04540','04430','03220','.000.'];
+const tip=['.00.','0540','0320','.00.'];
+for(const [x,n,dir] of [[-16,4,-1],[-10,5,1],[-4,7,-1],[6,4,1],[13,3,1]]){
+for(let i=0;i<n;i++){
+const u=x+dir*Math.floor(i/2),v=i*5;
+box(lime[1],u-1,v-3,2,5);
+tile(u-2+(i%2?1:0),v-1,i===n-1?tip:small,lime);
+}
+}
+box(lime[1],-12,-6,25,9);
+for(const [x,y] of [[-9,-12],[-1,-11],[6,-10],[-14,-8],[-5,-8],[2,-7],[10,-6],
+[-18,-4],[-11,-3],[-5,-2],[1,-3],[8,-1]])
+tile(x,y,bead,lime);
+}
+const pothos=[outline,'#2c4119','#426527','#577a28','#88a439','#f5da78'];
+const heart=['..000..000..','.0344004430.','034554444320','034455544320','023345554320','.0233455430.','..02334540..','...0233440..','.....02340..','......0230..','........00..'];
+const oval=['...00000..','..0344430.','.034343320','0343433210','043433210.','03432210..','0332110...','02100.....','00........'];
+const floret=['.454.','45654','56155','35454','.343.'];
+function cluster(x,y,small=false){
+const blooms=small?[[0,-3],[-3,0],[3,0],[0,3]]:[[0,-4],[-4,0],[4,-1],[0,3]];
+for(const [dx,dy] of blooms){
+box(outline,x+dx-2,y+dy-3,5,7);
+box(outline,x+dx-3,y+dy-2,7,5);
+box(pink[1],x+dx-2,y+dy-2,5,5);
+}
+box(pink[2],x-1,y-2,3,4);
+for(const [dx,dy] of blooms)tile(x+dx-2,y+dy-2,floret,pink);
+}
+function vine(spot,wax){
+const leaf=(x,y,right)=>{
+const shape=wax?oval:heart;
+tile(x+(right?-5:5),y,shape,wax?green:pothos,!right);
+};
+const dir=spot===2?1:-1;
+const length=[6,5,3][spot];
+box(green[1],-9,-6,18,8);
+for(let i=0;i<length;i++){
+const x=dir*(12+(i%2)*2+i);
+box(green[0],x-2,i*6-2,5,9);
+box(green[3],x,i*6-1,1,8);
+if(i)leaf(x+(i%2?dir*2:-dir*3),i*6,i%2?dir<0:dir>0);
+}
+for(const [x,y,r] of [[-6,-13,0],[4,-14,1],[0,-9,0],[-12,-7,0],[12,-6,1],[-6,-4,1],[5,-3,0],[-12,1,0],[11,1,1]])
+leaf(x,spot===2&&x<0?y-5:y,r);
+if(spot===1){
+leaf(16,0,1);
+leaf(2,4,1);
+}
+if(wax){
+leaf(12,-8,1);
+leaf(-12,-9,0);
+cluster(5,-6);
+cluster(-10,spot===2?-4:2,true);
+if(spot!==2)cluster(-16,17,true);
+if(spot!==0)cluster(12,spot===1?6:9,true);
+}
+}
+const spots=[[354,178,3],[1886,105,4],[1902,416,3]];
+spots.forEach(([x,y,scale],spot)=>{
+ctx.save();
+ctx.translate(x,y);
+ctx.scale(scale,scale);
+if(spot!==1)pot(spot===0);
+if(kind===1)[jade,pearls,rosette][spot]();
+else vine(spot,kind===3);
+ctx.restore();
+});
+}
 function paint(ctx){
 items.forEach(({shape,texture,original},i)=>{
 const color=palette[selected[i]-1];
@@ -2936,6 +3286,7 @@ ctx.restore();
 ctx.fillStyle='#20100c';
 ctx.fillRect(484,356,152,3);
 if(selected[6])floorShade(ctx);
+if(selected[7])paintPlants(ctx,selected[7]);
 }
 function build(){
 const scene=room.closest('.scene');
@@ -2943,7 +3294,7 @@ if(!scene||!stage.naturalWidth)return;
 const menu=document.createElement('div');
 menu.className='decor';
 menu.innerHTML=`
-<button type="button" id="decor-toggle" aria-label="Room colors" title="Room colors" aria-expanded="false" aria-controls="colors">
+<button type="button" id="decor-toggle" aria-label="Room settings" title="Room settings" aria-expanded="false" aria-controls="colors">
 <svg viewBox="0 0 24 24" aria-hidden="true">
 <path d="M12 3a9 9 0 1 0 0 18c1.8 0 2.2-1.4 1.5-2.6-1.2-2.3.2-3.8 2.2-3.8H17c3.3 0 4.5-1.8 4-4.5C20.3 6 16.6 3 12 3Z"/>
 <g fill="currentColor" stroke="none"><circle cx="7.3" cy="10" r="1.35"/><circle cx="11.5" cy="7.3" r="1.35"/><circle cx="16.3" cy="9" r="1.35"/><circle cx="7.5" cy="15" r="1.35"/></g>
@@ -2956,7 +3307,8 @@ menu.innerHTML=`
 <fieldset><legend>Floor Lamp</legend></fieldset>
 <button type="button" class="restore">Reset</button>
 </div>
-<small role="status" hidden>Colors will only last for this visit.</small>
+<div class="room-options plant-options"><fieldset><legend>Plants</legend></fieldset></div>
+<small role="status" hidden>Room settings will only last for this visit.</small>
 </div>`;
 scene.before(menu);
 const toggle=menu.querySelector('#decor-toggle'),panel=menu.querySelector('#colors');
@@ -2988,13 +3340,13 @@ inputs[selected[i]].checked=true;
 label.textContent=choices[selected[i]][0];
 };
 });
-options.querySelectorAll('fieldset').forEach((group,i)=>{
-const choices=[patterns,woods,shades][i];
+panel.querySelectorAll('.room-options fieldset').forEach((group,i)=>{
+const choices=[patterns,woods,shades,plants][i];
 const controls=choices.map((title,n)=>{
 const label=document.createElement('label');
 const input=document.createElement('input');
 input.type='radio';
-input.name=['pattern','wood','shade'][i];
+input.name=['pattern','wood','shade','plant'][i];
 input.onchange=()=>{selected[4+i]=n;apply()};
 label.append(input,title);
 group.append(label);
@@ -3012,7 +3364,7 @@ sync();
 studyMotion.redecorate();
 try{
 if(reset.disabled)localStorage.removeItem(storageKey);
-else localStorage.setItem(storageKey,JSON.stringify(selected));
+else localStorage.setItem(storageKey,JSON.stringify([...selected.slice(0,7),plantIds[selected[7]]]));
 warning.hidden=true;
 }catch{warning.hidden=false}
 }
@@ -3028,7 +3380,7 @@ reset.onclick=()=>{selected=defaults();apply();toggle.focus()};
 sync();
 }
 window.addEventListener('load',build);
-return {paint,paintWood};
+return {paint,paintWood,get plant(){return selected[7]}};
 })();
 </script>
 <script>
@@ -3051,16 +3403,15 @@ celebratingTask = null;
 message.classList.remove('show');
 message.replaceChildren();
 }
-function react(action, { seat = Math.floor(Math.random() * 3), taskId, text = newTaskMessage.text } = {}) {
+function react(action, { seat = Math.floor(Math.random() * 3), taskId, text } = {}) {
 clearBubble();
 let duration = newTaskMessage.duration;
 if (action === 'dance') {
 celebratingTask = taskId;
-lastLine = pick(praise, lastLine);
-text = lastLine;
+if (!text) text = lastLine = pick(praise, lastLine);
 duration = studyMotion.danceDuration;
 }
-showSpeech(message, seat, text, duration);
+showSpeech(message, seat, text ?? newTaskMessage.text, duration);
 bubbleTimer = setTimeout(clearBubble, duration);
 if (!reduced.matches) {
 studyMotion.stopReaction();
@@ -3095,10 +3446,11 @@ room.addEventListener('newday', () => {
 clearBubble();
 positionGreetings();
 studyMotion.reset();
-atmosphere.setLight('auto');
+atmosphere.setLight();
 studyMotion.refresh();
 });
 document.addEventListener('taskadded', () => react('bounce'));
+document.addEventListener('lockfinished', () => react('dance', { text: 'Time for a break!' }));
 document.addEventListener('taskcompleted', event => react('dance', { taskId: event.detail }));
 document.addEventListener('taskreopened', event => {
 if (event.detail !== celebratingTask) return;
@@ -3499,6 +3851,275 @@ showDate(row.querySelector('.date'), task.due, task.done);
 });
 load();
 render();
+})();
+</script>
+<script>
+(() => {
+const byId = id => document.getElementById(id);
+const open = byId('lock-open'), panel = byId('lock-in'), tasks = byId('tasks');
+const setup = byId('lock-setup'), minutes = byId('lock-minutes');
+const alerts = byId('lock-alert'), note = setup.querySelector('.lock-note');
+const session = byId('lock-session'), clock = byId('lock-clock'), status = byId('lock-status');
+const toggle = byId('lock-toggle');
+const title = document.title, key = 'avas-library.lock.v1';
+const canNotify = window.isSecureContext && 'Notification' in window &&
+typeof Notification.requestPermission === 'function';
+let state, wake, pendingDance = false;
+for (let i = 5; i <= 120; i += 5) minutes.add(new Option(i + ' minutes', i));
+minutes.value = '25';
+function updateAlerts() {
+const timed = minutes.value !== '0';
+const blocked = canNotify && Notification.permission === 'denied';
+alerts.closest('label').hidden = !timed;
+alerts.disabled = !timed || !canNotify || blocked;
+note.textContent = !timed ? '' : !canNotify ? 'Desktop alerts aren’t available here. Keep this tab open.'
+: blocked ? 'Desktop alerts are blocked in your browser. The timer still works here.'
+: 'Keep this tab open, even if you switch tabs.';
+}
+minutes.onchange = updateAlerts;
+alerts.onchange = async () => {
+if (!alerts.checked || !canNotify || Notification.permission === 'granted') return;
+try { await Notification.requestPermission(); } catch {}
+alerts.checked = Notification.permission === 'granted';
+updateAlerts();
+if (!alerts.checked && Notification.permission !== 'denied')
+note.textContent = 'Desktop alerts are off. The timer still works here.';
+};
+function save() {
+try {
+if (state) sessionStorage.setItem(key, JSON.stringify(state));
+else sessionStorage.removeItem(key);
+} catch {}
+}
+function show(which) {
+tasks.hidden = open.hidden = !!which;
+panel.hidden = !which;
+setup.hidden = which !== setup;
+session.hidden = which !== session;
+const decor = document.querySelector('.decor');
+if (decor) decor.hidden = !!which;
+}
+function configure() {
+clearTimeout(wake);
+state = null;
+save();
+document.title = title;
+show(setup);
+updateAlerts();
+minutes.focus({preventScroll:true});
+}
+open.onclick = configure;
+function leave() {
+clearTimeout(wake);
+state = null;
+pendingDance = false;
+save();
+document.title = title;
+show(null);
+open.focus({preventScroll:true});
+}
+panel.querySelectorAll('[data-leave]').forEach(button => button.onclick = leave);
+setup.onkeydown = event => { if (event.key === 'Escape') leave(); };
+function celebrate() {
+if (!pendingDance || document.hidden) return;
+pendingDance = false;
+document.dispatchEvent(new Event('lockfinished'));
+}
+function finish() {
+state.phase = 'finished';
+save();
+pendingDance = true;
+if (state.notify && canNotify && Notification.permission === 'granted') {
+try {
+const notice = new Notification(title, {body:'Time for a break!', silent:true});
+notice.onclick = () => { window.focus(); notice.close(); };
+} catch {}
+}
+celebrate();
+}
+function tick() {
+clearTimeout(wake);
+if (!state) return;
+const remaining = state.phase === 'paused' ? state.remaining : state.end - Date.now();
+if (state.phase === 'running' && remaining <= 0) finish();
+const {phase} = state;
+const done = phase === 'finished', free = phase === 'untimed';
+const seconds = Math.max(0, Math.ceil(remaining / 1000));
+const display = [Math.floor(seconds / 60), seconds % 60].map(n => String(n).padStart(2,'0')).join(':');
+const label = done ? 'Time for a break!' : phase === 'paused' ? 'Paused' : 'Locked in';
+if (status.textContent !== label) status.textContent = label;
+clock.hidden = done || free;
+clock.textContent = clock.hidden ? '' : display;
+document.title = (phase === 'running' ? display : label) + ' · ' + title;
+toggle.hidden = free;
+const action = done ? 'New session' : phase === 'paused' ? 'Resume' : 'Pause';
+if (toggle.textContent !== action) toggle.textContent = action;
+session.querySelector('[data-leave]').textContent = done ? 'Back to list' : 'End session';
+if (phase === 'running') wake = setTimeout(tick, remaining % 1000 || 1000);
+}
+function begin() {
+show(session);
+save();
+tick();
+status.focus({preventScroll:true});
+}
+setup.onsubmit = event => {
+event.preventDefault();
+const length = Number(minutes.value) * 60000;
+state = {
+phase:length ? 'running' : 'untimed', length,
+end:Date.now() + length, notify:!!length && canNotify && alerts.checked && Notification.permission === 'granted'
+};
+begin();
+};
+toggle.onclick = () => {
+if (state.phase === 'finished') return configure();
+if (state.phase === 'running') {
+state.remaining = state.end - Date.now();
+if (state.remaining <= 0) return tick();
+state.phase = 'paused';
+} else {
+state.end = Date.now() + state.remaining;
+state.phase = 'running';
+}
+save();
+tick();
+};
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { tick(); celebrate(); } });
+window.addEventListener('pageshow', () => { tick(); celebrate(); });
+window.addEventListener('load', () => {
+let last;
+try { last = JSON.parse(sessionStorage.getItem(key)); } catch {}
+if (!last || !['running','paused','finished','untimed'].includes(last.phase) ||
+!Number.isFinite(last.end) || !Number.isInteger(last.length / 300000) ||
+last.length < 0 || last.length > 7200000 ||
+(last.phase === 'paused' && !Number.isFinite(last.remaining))) return;
+const {phase, end, remaining, length, notify} = last;
+state = {phase, end, remaining, length, notify};
+minutes.value = String(last.length / 60000);
+alerts.checked = !!last.notify && canNotify && Notification.permission === 'granted';
+begin();
+});
+})();
+</script>
+<script>
+const roomLamps = (() => {
+const lamps = [
+{name:'Desk lamp',x:475,y:293,w:169,h:126, on:true},
+{name:'Floor lamp',x:1888,y:162,w:184,h:124, on:true}
+];
+const levels={
+morning:{edge:15,middle:10},
+day:    {edge:10,middle:6},
+sunset: {edge:19,middle:14},
+night:  {edge:23,middle:17,bothOffMiddle:21,cool:true},
+late:   {edge:27,middle:20,bothOffMiddle:25,cool:true}
+};
+let gradient;
+function prepareShade(c,visibleWidth,bothOff){
+const {edge,middle,bothOffMiddle=middle,cool}=levels[atmosphere.mode];
+const width=c.canvas.width;
+gradient=c.createLinearGradient(width-visibleWidth,0,width,0);
+const tint=cool?'8,10,35':'8,5,18';
+const shade=percent=>'rgba('+tint+','+percent/100+')';
+gradient.addColorStop(0,shade(lamps[0].on?0:edge));
+gradient.addColorStop(.5,shade(bothOff?bothOffMiddle:middle));
+gradient.addColorStop(1,shade(lamps[1].on?0:edge));
+}
+function dimInterior(c){
+c.save();
+c.globalCompositeOperation='source-atop';
+c.fillStyle=gradient;
+c.fillRect(0,0,c.canvas.width,c.canvas.height);
+c.restore();
+}
+function shade(c, path, color) {
+c.fillStyle = color;
+c.fill(new Path2D(path));
+}
+function shadow(c,x,y,w,h,strength) {
+c.save();
+c.translate(x,y);
+c.scale(w,h);
+const fade = c.createRadialGradient(0,0,0,0,0,1);
+const scale=levels[atmosphere.mode].edge/levels.night.edge;
+fade.addColorStop(0,'rgba(25,18,38,'+strength*scale+')');
+fade.addColorStop(1,'rgba(25,18,38,0)');
+c.fillStyle = fade;
+c.fillRect(-1,-1,2,2);
+c.restore();
+}
+function paint(c) {
+gradient=null;
+if (lamps.every(lamp=>lamp.on)||!atmosphere.mode) return;
+const width=c.canvas.width;
+const visibleWidth=width*(room.closest('.scene').clientWidth/room.clientWidth || 1/1.13);
+const bothOff=lamps.every(lamp=>!lamp.on);
+prepareShade(c,visibleWidth,bothOff);
+const center=Math.round(width-visibleWidth/2);
+function tableShadow(left,...args){
+c.save();
+if(bothOff){
+const half=new Path2D();
+half.rect(left?0:center,0,left?center:width-center,c.canvas.height);
+c.clip(half);
+}
+shadow(c,...args);
+c.restore();
+}
+c.save();
+if (!lamps[0].on) {
+shadow(c,560,385,165,152,.21);
+shadow(c,597,468,235,65,.20);
+shadow(c,366,196,185,190,.12);
+tableShadow(true,912,485,494,102,.16);
+c.save();
+c.translate(-33,0);
+c.clip(deskLampShape);
+c.fillStyle='#1e182956';
+c.fillRect(509,296,167,198);
+c.restore();
+shade(c,'M484 359H636V365H628V370H491V366H484Z','#65412a');
+shade(c,'M500 360H619V365H500Z','#b29160');
+shade(c,'M534 361H587V365H534Z','#d7c099');
+}
+if (!lamps[1].on) {
+shadow(c,1972,282,265,218,.26);
+shadow(c,1924,494,240,170,.19);
+shadow(c,1888,110,208,165,.24);
+shadow(c,1908,403,122,113,.09);
+tableShadow(false,1160,482,440,100,.09);
+shade(c,'M1939 164H2021V171H2026V186H2031V195H2036V204H2042V215H2048V227H2053V238H2059V250H2064V261H2069V275H1888V261H1895V249H1900V237H1906V226H1912V215H1917V203H1923V193H1929V186H1934V170H1939Z','#33203944');
+shade(c,'M1913 275H2047V283H1913Z','#68432b');
+shade(c,'M1923 275H2039V279H1923Z','#ac8b61');
+shade(c,'M1978 275H1999V302H2009V316H2000V557H2010V574H2021V580H2045V587H2051V612H1940V579H1969V556H1981V317H1972V301H1978Z','#2e19274d');
+}
+c.restore();
+}
+window.addEventListener('load',()=>{
+if(!stage.naturalWidth) return;
+for(const lamp of lamps) {
+const button = document.createElement('button');
+button.setAttribute('aria-checked','true');
+button.className = 'lamp-switch';
+button.type = 'button';
+button.setAttribute('role','switch');
+button.setAttribute('aria-label',lamp.name);
+button.title = lamp.name;
+Object.assign(button.style,{
+position:'absolute',left:lamp.x/room.width*100+'%',top:lamp.y/room.height*100+'%',
+width:lamp.w/room.width*100+'%',height:lamp.h/room.height*100+'%'
+});
+button.onclick = () => {
+lamp.on = !lamp.on;
+button.setAttribute('aria-checked',String(lamp.on));
+studyMotion.redecorate();
+};
+room.parentElement.append(button);
+}
+room.addEventListener('lightchange',studyMotion.redecorate);
+});
+return {paint,dimInterior,get dimmed(){return !!gradient},get floorOff(){return !lamps[1].on}};
 })();
 </script>
 </body>
