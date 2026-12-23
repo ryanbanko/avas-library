@@ -1,0 +1,115 @@
+name: Pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '18 5,11,17,23 * * *'
+      timezone: 'America/New_York'
+
+permissions: {}
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: |
+          mkdir site
+          cp index.html room-dusk.png study-atlas.png site/
+      - name: Update forecast
+        env:
+          WEATHER_REGION: ${{ secrets.WEATHER_REGION }}
+        run: |
+          node --input-type=module <<'JS'
+          import {writeFile} from 'node:fs/promises';
+          const categories = new Map([
+            ['clear', [0, 1, 2]],
+            ['overcast', [3, 45, 48]],
+            ['rain', [51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82, 95, 96, 97, 99]],
+            ['snow', [71, 73, 75, 77, 85, 86]]
+          ].flatMap(([name, codes]) => codes.map(code => [code, name])));
+
+          function forecastUrl(region) {
+            const values = (region || '').trim().split(/\s+/).map(Number);
+            const [lat, lon, step] = values;
+            if (values.length !== 3 || !values.every(Number.isFinite) ||
+                Math.abs(lat) > 89 || Math.abs(lon) > 179 || step < .1 || step > 1) {
+              throw Error('Invalid region');
+            }
+            const latitude = [], longitude = [];
+            for (const dy of [-step, 0, step]) {
+              for (const dx of [-step, 0, step]) {
+                latitude.push((lat + dy).toFixed(1));
+                longitude.push((lon + dx).toFixed(1));
+              }
+            }
+            const url = new URL('https://api.open-meteo.com/v1/forecast');
+            url.search = new URLSearchParams({
+              latitude: latitude.join(','), longitude: longitude.join(','),
+              elevation: Array(9).fill('nan').join(','),
+              hourly: 'weather_code', timeformat: 'unixtime', forecast_hours: '24'
+            });
+            return url;
+          }
+
+          function aggregate(cells, now) {
+            if (!Array.isArray(cells) || cells.length !== 9) throw Error('Incomplete grid');
+            const start = Math.floor(now / 3600000);
+            const hours = Array.from({length: 24}, (_, i) => {
+              const votes = {clear: 0, overcast: 0, rain: 0, snow: 0};
+              for (const {hourly} of cells) {
+                const time = (start + i) * 3600;
+                const index = hourly?.time?.indexOf(time) ?? -1;
+                const vote = index >= 0 && categories.get(hourly.weather_code?.[index]);
+                if (vote) votes[vote]++;
+              }
+              const wet = votes.rain + votes.snow;
+              const count = votes.clear + votes.overcast + wet;
+              if (count < 5) throw Error('Insufficient hourly coverage');
+              if (wet > count / 2) return votes.snow > votes.rain ? 'snow' : 'rain';
+              return votes.clear > count / 2 ? 'clear' : 'overcast';
+            });
+            return {start, hours};
+          }
+
+          async function collect(region) {
+            const url = forecastUrl(region);
+            for (let attempt = 0; attempt < 3; attempt++) {
+              if (attempt) await new Promise(resolve => setTimeout(resolve, attempt * 5000));
+              try {
+                const response = await fetch(url, {redirect: 'error', signal: AbortSignal.timeout(15000)});
+                if (response.ok) return aggregate(await response.json(), Date.now());
+                if (response.status < 500) break;
+              } catch {}
+            }
+            throw Error('Forecast unavailable');
+          }
+          const data = await collect(process.env.WEATHER_REGION);
+          await writeFile('site/weather.json', JSON.stringify(data));
+          JS
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf
+        with:
+          path: site
+          retention-days: 1
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346
